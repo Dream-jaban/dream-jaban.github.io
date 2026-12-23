@@ -117,10 +117,11 @@ button:focus-visible{outline:4px solid var(--dot2);outline-offset:2px}
 
 <script>
 // peek: 처음에 보여 주는 시간(초). 0이면 앞면을 계속 보여 준다.
+// cols: 한 줄에 놓을 카드 수. 3단계는 4×5로만 놓는다(가로 화면은 5장씩 4줄, 세로 화면은 4장씩 5줄).
 const LEVELS = [
   { name: '짝 찾기',     about: '카드 12장을 다 보면서 찾아요.',          n: 12, peek: 0,  dots: true },
   { name: '기억하기',    about: '카드 12장을 10초 동안 보고 기억해요.',   n: 12, peek: 10, dots: true },
-  { name: '더 많이',     about: '카드 20장을 10초 동안 보고 기억해요.',   n: 20, peek: 10, dots: true },
+  { name: '더 많이',     about: '카드 20장을 10초 동안 보고 기억해요.',   n: 20, peek: 10, dots: true, cols: [4, 5] },
   { name: '도전',        about: '카드 30장을 5초만 보고 시간을 재요.',    n: 30, peek: 5,  dots: false, timed: true }
 ];
 const BEST_KEY = 'make10-best-time';   // 예전 판과 같은 이름이라 기록이 이어진다
@@ -183,7 +184,7 @@ function fit(choose) {
     const r = Math.ceil(L.n / c);
     return Math.min((box.clientWidth - g * (c - 1)) / c, (box.clientHeight - 6 - g * (r - 1)) / r / ratio);
   };
-  if (choose) cols = [3, 4, 5, 6, 10].filter(c => L.n % c === 0).reduce((a, b) => size(b) > size(a) ? b : a);
+  if (choose) cols = (L.cols || [3, 4, 5, 6, 10]).filter(c => L.n % c === 0).reduce((a, b) => size(b) > size(a) ? b : a);
   const w = Math.floor(Math.max(44, size(cols)));
   box.style.gridTemplateColumns = `repeat(${cols},${w}px)`;
   box.style.setProperty('--w', w + 'px');
