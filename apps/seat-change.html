@@ -225,10 +225,12 @@ const Core = (() => {
     f(50);
     if (size === 3) o.push({ x: 0, y: 140, dir: 'up' });
     if (size === 4) o.push({ x: -50, y: 140, dir: 'up' }, { x: 50, y: 140, dir: 'up' });
-    if (size === 5) { f(150); o.push({ x: 0, y: 240, dir: 'up' }); }
+    if (size > 4) f(150);
+    if (size === 5) o.push({ x: 0, y: 240, dir: 'up' });
+    if (size === 6) o.push({ x: -50, y: 240, dir: 'up' }, { x: 50, y: 240, dir: 'up' });
     return o;
   }
-  const clusterH = s => s === 5 ? 304 : s > 2 ? 204 : 100;
+  const clusterH = s => s > 4 ? 304 : s > 2 ? 204 : 100;
 
   function build({ type, count, cols, sizes }) {
     const seats = [], add = (x, y, dir, g) => seats.push({ id: uid('s'), x, y, dir, g });
@@ -264,6 +266,32 @@ const Core = (() => {
   // 남녀 짝을 따질 자리: 나란한 짝 또는 마주 보는 두 사람
   const isPair = (a, b) => a.g ? a.g === b.g && Math.abs(a.y - b.y) < 5 && dist(a, b) <= 105 : !b.g && Math.abs(a.y - b.y) < 5 && dist(a, b) <= 105;
   const frontLine = seats => Math.min(...seats.map(s => s.y)) + 130;
+
+  /* 붙여넣은 명단 읽기. 엑셀 표(번호·이름·성별이 어떤 순서든), 쉼표 목록, 한 줄에 한 명 모두 받는다 */
+  const sexOf = v => /^(남|남자|남성|남학생|男|m|male)$/i.test(v) ? 'M' : /^(여|여자|여성|여학생|女|f|female)$/i.test(v) ? 'F' : '';
+  const nameLike = v => /^[^\d\W]|^[가-힣]/.test(v) && !sexOf(v);
+  function parseRoster(text) {
+    const rows = text.replace(/\r/g, '').split('\n').filter(l => l.trim()), tab = rows.some(l => l.includes('\t'));
+    const split = l => l.split(tab ? '\t' : ',').map(c => c.trim().replace(/^"(.*)"$/, '$1').trim());
+    const table = rows.map(split), wide = Math.max(0, ...table.map(r => r.length));
+    // 표가 아닌 줄: '3 김하나 여', '3. 김하나'처럼 붙은 번호와 성별을 떼어 낸다
+    const one = v => { let gender = ''; const g = v.match(/^(.+?)\s+(\S+)$/); if (g && sexOf(g[2])) { gender = sexOf(g[2]); v = g[1]; } const n = v.match(/^\d+(?:번|[.)])?\s+(.+)$/) || v.match(/^\d+[.)](.+)$/); return { name: (n ? n[1] : v).trim(), gender }; };
+    const plain = list => list.filter(Boolean).map(one);
+    if (wide < 2) { const p = plain(table.flat()); return /^(이름|성명|학생\s*이름|학생명|명단)$/.test(p[0]?.name) ? p.slice(1) : p; }
+    const head = table.slice(0, 6).findIndex(r => r.some(c => /^(이름|성명|학생\s*이름|학생\s*성명|학생명)$/.test(c)));
+    let body = table, ni = -1, gi = -1;
+    if (head >= 0) { ni = table[head].findIndex(c => /^(이름|성명|학생\s*이름|학생\s*성명|학생명)$/.test(c)); gi = table[head].findIndex(c => /^성\s*별$/.test(c)); body = table.slice(head + 1); }
+    else {
+      const col = i => table.map(r => r[i] || '').filter(Boolean), cols = Array.from({ length: wide }, (_, i) => i);
+      gi = cols.findIndex(i => col(i).length && col(i).filter(sexOf).length >= col(i).length * .7);
+      const nums = cols.some(i => col(i).length && col(i).every(v => /^\d/.test(v)));
+      // 번호도 성별도 없으면 이름만 여러 칸에 적은 것으로 본다
+      if (table.length === 1 || (gi < 0 && !nums)) return plain(table.flat().filter(c => table.length > 1 || nameLike(c) || !table[0].some(nameLike)));
+      const score = i => i === gi ? 0 : new Set(col(i).filter(nameLike)).size;
+      ni = cols.reduce((b, i) => score(i) > score(b) ? i : b, 0); if (!score(ni)) return [];
+    }
+    return body.filter(r => r[ni] && !/^(이름|성명|합계|계|총계)$/.test(r[ni])).map(r => ({ name: r[ni], gender: gi >= 0 ? sexOf(r[gi] || '') : '' }));
+  }
 
   function relationList(st) {
     const ids = new Set(st.students.map(s => s.id)), m = new Map();
@@ -362,7 +390,7 @@ const Core = (() => {
     return { date: new Date().toISOString(), pos, mates };
   }
   const flip = seats => seats.map(s => ({ ...s, x: -s.x, y: -s.y, dir: { up: 'down', down: 'up', left: 'right', right: 'left' }[s.dir] }));
-  return { L, S, CH, uid, side, box, bounds, hit, align, groupSizes, build, autoCols, isNear, isMate, isPair, solve, report, snapshot, shuffle, flip, relationList };
+  return { L, S, CH, uid, side, box, bounds, hit, align, groupSizes, build, autoCols, isNear, isMate, isPair, solve, report, snapshot, shuffle, flip, relationList, parseRoster };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -405,7 +433,7 @@ function clean(o) {
   const uniq = a => [...new Map(a.map(x => [x.id, x])).values()];
   st.students = uniq(o.students.slice(0, 60).map(s => ({ id: S(s.id), name: S(s.name).slice(0, 20), gender: ['M', 'F'].includes(s.gender) ? s.gender : '', front: !!s.front, calm: !!s.calm })));
   const ids = new Set(st.students.map(s => s.id)), l = o.layout;
-  st.layout = { type: TYPES[l.type] ? l.type : 'pair', cols: Math.min(10, Math.max(1, num(l.cols) | 0)), size: Math.min(5, Math.max(2, num(l.size) | 0)), sizes: (l.sizes || []).map(num).filter(n => n >= 2 && n <= 5).map(n => n | 0), seats: uniq(l.seats.slice(0, 90).map(seat)), custom: !!l.custom };
+  st.layout = { type: TYPES[l.type] ? l.type : 'pair', cols: Math.min(10, Math.max(1, num(l.cols) | 0)), size: Math.min(6, Math.max(2, num(l.size) | 0)), sizes: (l.sizes || []).map(num).filter(n => n >= 2 && n <= 6).map(n => n | 0), seats: uniq(l.seats.slice(0, 90).map(seat)), custom: !!l.custom };
   const sids = new Set(st.layout.seats.map(s => s.id));
   const map = (m, sk) => { const used = new Set(); return Object.fromEntries(Object.entries(m || {}).filter(([k, v]) => sk.has(k) && ids.has(v) && !used.has(v) && used.add(v))); };
   st.relations = (o.relations || []).filter(r => ids.has(r.a) && ids.has(r.b) && [1, 2, 3].includes(r.level)).map(r => ({ id: Core.uid('r'), a: r.a, b: r.b, level: r.level }));
@@ -429,7 +457,7 @@ let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
 function ask(text, yes = '확인', no = '취소') {
   return new Promise(res => {
-    const d = $('#dlg'); $('#dlgText').textContent = text; $('#dlgYes').textContent = yes; $('#dlgNo').textContent = no; $('#dlgNo').hidden = !no;
+    $('#toast').hidden = true; const d = $('#dlg'); $('#dlgText').textContent = text; $('#dlgYes').textContent = yes; $('#dlgNo').textContent = no; $('#dlgNo').hidden = !no;
     let ok = false; $('#dlgYes').onclick = () => { ok = true; d.close(); }; $('#dlgNo').onclick = () => d.close(); d.onclose = () => res(ok); d.showModal();
   });
 }
@@ -613,14 +641,16 @@ const viewLine = () => el('div', { class: 'line' }, viewButtons(setTeacher, v =>
 let level = 1, picked = new Set(), tool = 'move';
 const VIEW = {
   students() {
-    const ta = el('textarea', { placeholder: '한 줄에 한 명씩, 또는 쉼표로 구분해 붙여넣으세요', 'aria-label': '명단' });
+    const ta = el('textarea', { placeholder: '여기에 붙여넣으세요', 'aria-label': '명단' });
     return [el('h2', {}, '학생 명단'), el('p', { class: 'note' }, '이름은 이 컴퓨터의 브라우저에만 저장됩니다. 이름 대신 번호만 써도 됩니다.'),
     el('div', { class: 'line' }, '학생 수', stepper(st.students.length, setCount, '학생 수'), '명'),
-    el('details', {}, el('summary', { class: 'jua', style: { cursor: 'pointer' } }, '명단 한꺼번에 붙여넣기'), ta, el('div', { class: 'line' }, el('button', {
+    el('details', {}, el('summary', { class: 'jua', style: { cursor: 'pointer' } }, '명단 한꺼번에 붙여넣기'), el('p', { class: 'note', style: { margin: '8px 0' } }, '엑셀에서 번호, 이름, 성별 칸을 함께 골라 복사해 넣으면 이름과 성별만 가져옵니다. 이름만 한 줄에 한 명씩 적거나 쉼표로 나누어 적어도 됩니다.'), ta, el('div', { class: 'line' }, el('button', {
       class: 'btn main', onclick: async () => {
-        const a = ta.value.split(/[\n,\t]+/).map(s => s.trim().slice(0, 20)).filter(Boolean).slice(0, 45); if (a.length < 2) return toast('두 명 이상 입력해 주세요.');
-        if (!(await ask(`${a.length}명으로 명단을 바꿀까요?\n지금 순서대로 이름만 바뀌고, 성별과 떨어뜨리기 설정은 지워집니다.`, '바꾸기'))) return;
-        st.students = a.map((name, i) => ({ ...newStudent(i + 1), name })); st.relations = []; picked.clear(); afterCount();
+        const all = Core.parseRoster(ta.value).map(p => ({ ...p, name: p.name.slice(0, 20) })), a = all.slice(0, 45); if (a.length < 2) return toast('학생 이름을 두 명 이상 찾지 못했습니다. 이름이 있는 칸도 함께 복사했는지 확인해 주세요.');
+        const m = a.filter(p => p.gender === 'M').length, f = a.filter(p => p.gender === 'F').length, rest = a.length - m - f;
+        const sex = m + f ? `남 ${m}명, 여 ${f}명${rest ? `, 성별 모름 ${rest}명` : ''}` : '성별 없음';
+        if (!(await ask(`${a.length}명으로 명단을 바꿀까요?\n첫 번째 ${a[0].name}, 마지막 ${a[a.length - 1].name} (${sex})${all.length > 45 ? `\n45명까지만 넣을 수 있어 뒤의 ${all.length - 45}명은 빠집니다.` : ''}\n\n지금 명단의 앞자리와 떨어뜨리기 설정은 지워집니다.`, '바꾸기'))) return;
+        st.students = a.map((p, i) => ({ ...newStudent(i + 1), ...p })); st.relations = []; picked.clear(); afterCount();
       }
     }, '이 명단으로 바꾸기'))),
     el('div', { class: 'stu' }, st.students.map((s, i) => el('div', { class: 'r' }, el('span', {}, i + 1),
@@ -640,8 +670,8 @@ const VIEW = {
       return el('button', { 'aria-pressed': t === l.type, onclick: () => change(() => { l.type = t; l.cols = t === 'pair' && n <= 30 ? 3 : Core.autoCols({ type: t, count: n, sizes: Core.groupSizes(n, l.size) }); regen(true); }) }, el('div', { class: 'mini' }, el('div', { style: { position: 'absolute', left: '50%', marginLeft: '-150px' } }, r)), TYPES[t], el('small', {}, desc[t]));
     })),
     el('div', { class: 'line' }, col, stepper(l.cols, v => change(() => { l.cols = Math.max(1, Math.min(l.type === 'exam' ? 10 : 6, v)); regen(); }), '한 줄 개수'), unit,
-      l.type === 'group' && [el('span', { style: { marginLeft: '16px' } }, '모둠 인원'), el('span', { class: 'chips' }, [2, 3, 4, 5].map(z => el('button', { 'aria-pressed': z === l.size, onclick: () => change(() => { l.size = z; l.cols = Core.autoCols({ type: 'group', count: n, sizes: Core.groupSizes(n, z) }); regen(true); }) }, z + '명')))]),
-    l.type === 'group' && el('div', { class: 'line' }, '모둠별 인원', l.sizes.map((z, i) => el('label', {}, `${i + 1}모둠 `, el('select', { onchange: e => change(() => { l.sizes[i] = +e.target.value; l.seats = Core.build({ type: 'group', count: n, cols: l.cols, sizes: l.sizes }); l.custom = false; st.locks = {}; stale(true); }) }, [2, 3, 4, 5].map(k => el('option', { value: k, selected: k === z }, k)))))),
+      l.type === 'group' && [el('span', { style: { marginLeft: '16px' } }, '모둠 인원'), el('span', { class: 'chips' }, [2, 3, 4, 5, 6].map(z => el('button', { 'aria-pressed': z === l.size, onclick: () => change(() => { l.size = z; l.cols = Core.autoCols({ type: 'group', count: n, sizes: Core.groupSizes(n, z) }); regen(true); }) }, z + '명')))]),
+    l.type === 'group' && el('div', { class: 'line' }, '모둠별 인원', l.sizes.map((z, i) => el('label', {}, `${i + 1}모둠 `, el('select', { onchange: e => change(() => { l.sizes[i] = +e.target.value; l.seats = Core.build({ type: 'group', count: n, cols: l.cols, sizes: l.sizes }); l.custom = false; st.locks = {}; stale(true); }) }, [2, 3, 4, 5, 6].map(k => el('option', { value: k, selected: k === z }, k)))))),
     seatWarn(),
     el('div', { class: 'line' }, el('button', { class: 'btn small' + (editing ? ' main' : ''), onclick: () => { editing = !editing; tool = 'move'; renderTab(); } }, editing ? '편집 끝내기' : '자리 편집'),
       el('button', { class: 'btn small', disabled: !undo.length, onclick: undoLast }, '되돌리기'), !editing && el('span', { class: 'note' }, '책상을 옮기거나 추가하고 지우려면 자리 편집을 누르세요.')),
