@@ -644,7 +644,7 @@ const VIEW = {
     const ta = el('textarea', { placeholder: '여기에 붙여넣으세요', 'aria-label': '명단' });
     return [el('h2', {}, '학생 명단'), el('p', { class: 'note' }, '이름은 이 컴퓨터의 브라우저에만 저장됩니다. 이름 대신 번호만 써도 됩니다.'),
     el('div', { class: 'line' }, '학생 수', stepper(st.students.length, setCount, '학생 수'), '명'),
-    el('details', {}, el('summary', { class: 'jua', style: { cursor: 'pointer' } }, '명단 한꺼번에 붙여넣기'), el('p', { class: 'note', style: { margin: '8px 0' } }, '엑셀에서 번호, 이름, 성별 칸을 함께 골라 복사해 넣으면 이름과 성별만 가져옵니다. 이름만 한 줄에 한 명씩 적거나 쉼표로 나누어 적어도 됩니다.'), ta, el('div', { class: 'line' }, el('button', {
+    el('details', {}, el('summary', { class: 'jua', style: { cursor: 'pointer' } }, '명단 한꺼번에 붙여넣기'), el('p', { class: 'note', style: { margin: '8px 0' } }, '이름과 성별이 들어 있는 명렬표를 맨 위 제목 줄까지 복사해 붙여넣으세요. 다른 정보가 있어도 이름과 성별만 가져옵니다. 이름만 한 줄에 한 명씩 적어도 됩니다.'), ta, el('div', { class: 'line' }, el('button', {
       class: 'btn main', onclick: async () => {
         const all = Core.parseRoster(ta.value).map(p => ({ ...p, name: p.name.slice(0, 20) })), a = all.slice(0, 45); if (a.length < 2) return toast('학생 이름을 두 명 이상 찾지 못했습니다. 이름이 있는 칸도 함께 복사했는지 확인해 주세요.');
         const m = a.filter(p => p.gender === 'M').length, f = a.filter(p => p.gender === 'F').length, rest = a.length - m - f;
