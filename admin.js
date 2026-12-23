@@ -1,6 +1,6 @@
 "use strict";
 {
-  const 계정 = "sejin4562-svg", 저장소 = "sejin4562-svg.github.io", 최대 = 20 * 1024 * 1024;
+  const 계정 = "Dream-jaban", 저장소 = "dream-jaban.github.io", 최대 = 20 * 1024 * 1024;
   const $ = (id) => document.getElementById(id);
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const copy = (v) => JSON.parse(JSON.stringify(v));
