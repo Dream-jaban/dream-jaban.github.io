@@ -104,7 +104,7 @@ const 꿈자반 = {
       "링크": [
         {
           "글": "내려받기",
-          "주소": "https://github.com/sejin4562-svg/classroom-games/releases/latest/download/classgames-server.zip"
+          "주소": "https://github.com/Dream-jaban/classroom-games/releases/latest/download/classgames-server.zip"
         },
         {
           "글": "설명",
@@ -155,7 +155,7 @@ const 꿈자반 = {
       "링크": [
         {
           "글": "내려받기",
-          "주소": "https://github.com/sejin4562-svg/classroom-games/releases/latest/download/omok-standalone.zip"
+          "주소": "https://github.com/Dream-jaban/classroom-games/releases/latest/download/omok-standalone.zip"
         }
       ],
       "올린날": "2026-12-22"
@@ -175,7 +175,7 @@ const 꿈자반 = {
       "링크": [
         {
           "글": "내려받기",
-          "주소": "https://github.com/sejin4562-svg/classroom-games/releases/latest/download/liar-standalone.zip"
+          "주소": "https://github.com/Dream-jaban/classroom-games/releases/latest/download/liar-standalone.zip"
         }
       ],
       "올린날": "2026-12-22"
@@ -195,7 +195,7 @@ const 꿈자반 = {
       "링크": [
         {
           "글": "내려받기",
-          "주소": "https://github.com/sejin4562-svg/classroom-games/releases/latest/download/morris-standalone.zip"
+          "주소": "https://github.com/Dream-jaban/classroom-games/releases/latest/download/morris-standalone.zip"
         }
       ],
       "올린날": "2026-12-22"
@@ -215,7 +215,7 @@ const 꿈자반 = {
       "링크": [
         {
           "글": "내려받기",
-          "주소": "https://github.com/sejin4562-svg/classroom-games/releases/latest/download/poker-standalone.zip"
+          "주소": "https://github.com/Dream-jaban/classroom-games/releases/latest/download/poker-standalone.zip"
         }
       ],
       "올린날": "2026-12-22"
@@ -235,7 +235,7 @@ const 꿈자반 = {
       "링크": [
         {
           "글": "내려받기",
-          "주소": "https://github.com/sejin4562-svg/classroom-games/releases/latest/download/yut-standalone.zip"
+          "주소": "https://github.com/Dream-jaban/classroom-games/releases/latest/download/yut-standalone.zip"
         }
       ],
       "올린날": "2026-12-22"
@@ -255,7 +255,7 @@ const 꿈자반 = {
       "링크": [
         {
           "글": "내려받기",
-          "주소": "https://github.com/sejin4562-svg/classroom-games/releases/latest/download/cantstop-standalone.zip"
+          "주소": "https://github.com/Dream-jaban/classroom-games/releases/latest/download/cantstop-standalone.zip"
         }
       ],
       "올린날": "2026-12-22"
@@ -275,7 +275,7 @@ const 꿈자반 = {
       "링크": [
         {
           "글": "내려받기",
-          "주소": "https://github.com/sejin4562-svg/classroom-games/releases/latest/download/chess-standalone.zip"
+          "주소": "https://github.com/Dream-jaban/classroom-games/releases/latest/download/chess-standalone.zip"
         }
       ],
       "올린날": "2026-12-22"
