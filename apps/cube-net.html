@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정육면체 전개도 연습실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F8F9; --grid:#DDE6EB; --ink:#22303A; --muted:#5E6E79;
+  --red:#D7263D; --green:#2A9D5C; --blue:#1F5FBF; --yellow:#FFD23F; --gray:#AEB8BF;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Gowun Dodum","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:17px;line-height:1.55}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 22px 40px}
+.hidden{display:none!important}
+.graph{background-color:#fff;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;background-position:-1px -1px;border:1px solid #C9D5DC;border-radius:4px}
+
+/* 처음 화면 */
+.title{font-size:34px;font-weight:700;margin:0;letter-spacing:-.5px}
+.lead{color:var(--muted);margin:6px 0 26px}
+.menu{border-top:2px solid var(--ink)}
+.item{display:grid;grid-template-columns:150px 1fr auto;gap:22px;align-items:center;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #C9D5DC;padding:18px 6px}
+.item:hover{background:#fff}
+.item .pic{height:110px;display:flex;align-items:center;justify-content:center}
+.item h2{font-size:23px;margin:0 0 4px}
+.item p{margin:0;color:var(--muted);max-width:46ch}
+.item .rec{color:var(--muted);font-size:15px;white-space:nowrap}
+.item .go{display:inline-block;margin-top:10px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:6px;font-size:15px}
+
+/* 문제 화면 */
+.top{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.back{background:none;border:none;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:16px}
+.top h2{margin:0;font-size:22px;flex:1}
+.count{font-size:18px}
+.ticks{display:flex;gap:4px;margin:12px 0 20px}
+.ticks i{flex:1;height:7px;border-radius:2px;background:#E3E9ED}
+.ticks i.ok{background:var(--green)}.ticks i.no{background:var(--red)}
+.ticks i.now{background:var(--ink)}
+.q{font-size:22px;margin:0 0 14px;max-width:40em}
+.q .r{color:var(--red)}.q .y{background:var(--yellow);padding:0 4px;border-radius:2px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.sheet{min-height:380px;display:flex;align-items:center;justify-content:center;padding:12px}
+.sheet svg{max-width:100%;height:auto}
+.panelHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:16px;color:var(--muted)}
+.lives{display:flex;gap:6px;align-items:center}
+.lives b{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}
+.lives b.used{background:var(--ink);opacity:.25}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.btn{border:1.5px solid var(--ink);background:#fff;border-radius:6px;padding:10px 20px;font-size:17px}
+.btn.main{background:var(--ink);color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.msg{margin-top:14px;font-size:19px;min-height:30px}
+.msg.ok{color:var(--green)}.msg.no{color:var(--red)}.msg.end{color:var(--ink)}
+.key{font-size:15px;color:var(--muted);margin-top:6px}
+.key span{display:inline-block;width:18px;height:5px;border-radius:2px;vertical-align:middle;margin:0 5px 0 12px}
+.key span.sq{height:14px;width:14px;border:1.5px solid var(--ink)}
+#fold{height:380px}
+.wait{height:380px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:30px}
+input[type=range]{flex:1;accent-color:var(--ink)}
+
+/* 결과 */
+.res .score{font-size:64px;margin:10px 0 4px;line-height:1.1}
+.res p{margin:6px 0;font-size:19px}
+
+/* 3D */
+.f3{position:relative;perspective:1200px;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+.f3-scene{position:absolute;left:50%;top:56%;width:0;height:0;transform-style:preserve-3d}
+.f3 .face{position:absolute;transform-style:preserve-3d}
+.f3 .skin{position:absolute;inset:0;border:2.5px solid var(--ink);background:#fff;opacity:.95;display:flex;align-items:center;justify-content:center;font-size:28px}
+
+@media (max-width:820px){.cols{grid-template-columns:1fr}.item{grid-template-columns:100px 1fr}.item .rec{grid-column:2}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="home">
+  <h1 class="title">정육면체 전개도 연습실</h1>
+  <p class="lead">전개도를 머릿속으로 접어 보는 연습을 해요. 활동마다 20문제가 있고, 문제마다 세 번까지 고를 수 있어요.</p>
+  <div class="menu">
+    <button class="item" onclick="startMode('opp')">
+      <div class="pic graph" id="pic-opp"></div>
+      <div><h2>마주 보는 면 찾기</h2><p>전개도를 접었을 때 별이 그려진 면과 마주 보는 면을 찾아요.</p><span class="go">시작하기</span></div>
+      <div class="rec" id="best-opp"></div>
+    </button>
+    <button class="item" onclick="startMode('over')">
+      <div class="pic graph" id="pic-over"></div>
+      <div><h2>겹치는 면 찾기</h2><p>정육면체가 될 수 없는 모양이에요. 접었을 때 서로 겹치는 면을 모두 찾아요.</p><span class="go">시작하기</span></div>
+      <div class="rec" id="best-over"></div>
+    </button>
+    <button class="item" onclick="startMode('edge')">
+      <div class="pic graph" id="pic-edge"></div>
+      <div><h2>만나는 선분 찾기</h2><p>전개도를 접었을 때 빨간 선분과 맞닿는 선분을 찾아요.</p><span class="go">시작하기</span></div>
+      <div class="rec" id="best-edge"></div>
+    </button>
+  </div>
+</section>
+
+<section id="game" class="hidden">
+  <div class="top">
+    <button class="back" onclick="goHome()">처음으로</button>
+    <h2 id="gName"></h2>
+    <div class="count" id="gCount"></div>
+  </div>
+  <div class="ticks" id="ticks"></div>
+  <p class="q" id="gQ"></p>
+  <div class="cols">
+    <div>
+      <div class="panelHead"><span>전개도</span><span class="lives" id="lives"></span></div>
+      <div class="sheet graph" id="net"></div>
+      <div class="row">
+        <button class="btn main" id="bCheck" onclick="check()">확인</button>
+        <button class="btn" id="bReset" onclick="resetSel()">고른 것 지우기</button>
+        <button class="btn main hidden" id="bNext" onclick="next()">다음 문제</button>
+      </div>
+      <div class="msg" id="gMsg"></div>
+      <div class="key" id="gKey"></div>
+    </div>
+    <div>
+      <div class="panelHead"><span>접어서 확인하기</span><span id="dragTip" class="hidden">끌어서 돌려 볼 수 있어요</span></div>
+      <div class="graph">
+        <div class="wait" id="wait">정답을 맞히거나 기회를 모두 쓰면<br>여기에서 전개도가 접혀요.</div>
+        <div id="fold" class="hidden"></div>
+      </div>
+      <div class="row hidden" id="foldCtrl">
+        <button class="btn" onclick="F.play(0,1400)">펼치기</button>
+        <button class="btn" onclick="F.play(1,2200)">접기</button>
+        <input type="range" id="slider" min="0" max="100" value="0" aria-label="접은 정도">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="result" class="hidden res">
+  <div class="top"><button class="back" onclick="goHome()">처음으로</button><h2 id="rName"></h2></div>
+  <div class="ticks" id="rTicks"></div>
+  <p class="score" id="rScore"></p>
+  <p id="rFirst"></p>
+  <p id="rMiss" style="color:var(--muted)"></p>
+  <div class="row" style="margin-top:22px">
+    <button class="btn main" id="bRetry" onclick="retryWrong()">놓친 문제만 다시 풀기</button>
+    <button class="btn" onclick="startMode(cur.mode)">처음부터 다시 풀기</button>
+  </div>
+</section>
+</div>
+
+<script>
+// ───────── 전개도 계산 ─────────
+const K = (x, y) => x + ',' + y;
+const D4 = [[1, 0, 'e'], [-1, 0, 'w'], [0, 1, 's'], [0, -1, 'n']];
+const SYM = [(x, y) => [x, y], (x, y) => [-x, y], (x, y) => [x, -y], (x, y) => [-x, -y],
+  (x, y) => [y, x], (x, y) => [-y, x], (x, y) => [y, -x], (x, y) => [-y, -x]];
+function norm(cs) {
+  const mx = Math.min(...cs.map(c => c[0])), my = Math.min(...cs.map(c => c[1]));
+  return cs.map(([x, y]) => [x - mx, y - my]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+}
+const str = cs => cs.map(c => c.join(',')).join(';');
+function canon(cs) {
+  let best = null;
+  for (const t of SYM) { const s = str(norm(cs.map(([x, y]) => t(x, y)))); if (best === null || s < best) best = s; }
+  return best;
+}
+const symApply = (cs, k) => norm(cs.map(([x, y]) => SYM[k](x, y)));
+function has22(cs) {
+  const s = new Set(cs.map(c => K(...c)));
+  return cs.some(([x, y]) => s.has(K(x + 1, y)) && s.has(K(x, y + 1)) && s.has(K(x + 1, y + 1)));
+}
+function allHexominoes() {
+  let cur = new Map([['0,0', [[0, 0]]]]);
+  for (let n = 1; n < 6; n++) {
+    const nx = new Map();
+    for (const p of cur.values()) {
+      const s = new Set(p.map(c => K(...c)));
+      for (const [x, y] of p) for (const [dx, dy] of D4) {
+        if (s.has(K(x + dx, y + dy))) continue;
+        const np = [...p, [x + dx, y + dy]], k = canon(np);
+        if (!nx.has(k)) nx.set(k, norm(np));
+      }
+    }
+    cur = nx;
+  }
+  return [...cur.values()];
+}
+function chooseRoot(cs, idx) {
+  let best = 0, bestE = 1e9, bestDeg = -1;
+  cs.forEach((c, i) => {
+    const dist = new Map([[i, 0]]), q = [i];
+    while (q.length) {
+      const j = q.shift(), [x, y] = cs[j];
+      for (const [dx, dy] of D4) { const n = idx.get(K(x + dx, y + dy)); if (n !== undefined && !dist.has(n)) { dist.set(n, dist.get(j) + 1); q.push(n); } }
+    }
+    const e = Math.max(...dist.values());
+    const deg = D4.filter(([dx, dy]) => idx.has(K(c[0] + dx, c[1] + dy))).length;
+    if (e < bestE || (e === bestE && deg > bestDeg)) { best = i; bestE = e; bestDeg = deg; }
+  });
+  return best;
+}
+const HINGE = {
+  e: { off: [1, 0, 0], o: [0, 0, 0], R: ([x, y, z]) => [-z, y, x] },
+  w: { off: [-1, 0, 0], o: [1, 0, 0], R: ([x, y, z]) => [z, y, -x] },
+  s: { off: [0, 1, 0], o: [0, 0, 0], R: ([x, y, z]) => [x, -z, y] },
+  n: { off: [0, -1, 0], o: [0, 1, 0], R: ([x, y, z]) => [x, z, -y] },
+};
+const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]);
+const SIDE_PTS = { n: [[0, 0], [1, 0]], e: [[1, 0], [1, 1]], s: [[0, 1], [1, 1]], w: [[0, 0], [0, 1]] };
+// 전개도를 실제로 접어 각 면의 위치와 모서리를 계산
+function foldInfo(cs) {
+  const idx = new Map(cs.map((c, i) => [K(...c), i]));
+  const root = chooseRoot(cs, idx);
+  const tw = [], tree = [];
+  tw[root] = p => p;
+  const q = [root], seen = new Set([root]);
+  while (q.length) {
+    const i = q.shift(), [x, y] = cs[i];
+    for (const [dx, dy, d] of D4) {
+      const j = idx.get(K(x + dx, y + dy));
+      if (j === undefined || seen.has(j)) continue;
+      seen.add(j); q.push(j); tree.push({ from: i, to: j, d });
+      const h = HINGE[d], P = tw[i];
+      tw[j] = p => P(add(h.off, add(h.o, h.R(sub(p, h.o)))));
+    }
+  }
+  const r = v => v.map(n => Math.round(n * 2) / 2);
+  const center = cs.map((_, i) => r(tw[i]([0.5, 0.5, 0])));
+  const ckey = center.map(c => c.join(','));
+  const groups = {};
+  ckey.forEach((k, i) => (groups[k] = groups[k] || []).push(i));
+  const overlap = new Set();
+  for (const g of Object.values(groups)) if (g.length > 1) g.forEach(i => overlap.add(i));
+  const edges = [], byKey = {};
+  cs.forEach(([x, y], i) => {
+    for (const [dx, dy, d] of D4) {
+      if (idx.has(K(x + dx, y + dy))) continue;
+      const pts = SIDE_PTS[d].map(([a, b]) => r(tw[i]([a, b, 0])).join(',')).sort().join('|');
+      const e = { i, side: d, key: pts };
+      edges.push(e); (byKey[pts] = byKey[pts] || []).push(e);
+    }
+  });
+  const partner = e => byKey[e.key].find(o => o !== e);
+  const opposite = i => center.findIndex((c, j) => j !== i && c.reduce((s, v, k) => s + (v - center[i][k]) ** 2, 0) === 1);
+  return { root, tree, center, overlap, edges, partner, opposite, valid: Object.keys(groups).length === 6 && !has22(cs) };
+}
+
+const HEXO = allHexominoes();
+const NETS = HEXO.filter(p => foldInfo(p).valid);
+const BADS = HEXO.filter(p => !has22(p) && !foldInfo(p).valid);
+
+// ───────── 문제 만들기 (모든 학생이 같은 순서) ─────────
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(a, R) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// 같은 전개도가 두 번 나오면 다른 방향(돌리거나 뒤집은 모양)으로
+function pickShapes(base, n, R) {
+  const used = base.map(() => new Set()), out = [];
+  let order = [];
+  while (order.length < n) order = order.concat(shuffle(base.map((_, i) => i), R));
+  order = order.slice(0, n);
+  for (const b of order) {
+    let k, cs, tries = 0;
+    do { k = Math.floor(R() * 8); cs = symApply(base[b], k); tries++; } while (used[b].has(str(cs)) && tries < 50);
+    used[b].add(str(cs)); out.push(cs);
+  }
+  return out;
+}
+function makeProblems() {
+  const P = { edge: [], opp: [], over: [] };
+  let R = rng(2026);
+  pickShapes(NETS, 20, R).forEach((cs, n) => {
+    const f = foldInfo(cs);
+    const mid = e => { const [a, b] = SIDE_PTS[e.side]; const [x, y] = cs[e.i]; return [x + (a[0] + b[0]) / 2, y + (a[1] + b[1]) / 2]; };
+    const dist = e => { const p = f.partner(e), a = mid(e), b = mid(p); return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    let cand = n < 7 ? f.edges.filter(e => dist(e) < 1) : f.edges.filter(e => dist(e) > 1.5);
+    if (!cand.length) cand = f.edges;
+    const g = cand[Math.floor(R() * cand.length)], a = f.partner(g);
+    P.edge.push({ cells: cs, given: { i: g.i, side: g.side }, answer: { i: a.i, side: a.side } });
+  });
+  R = rng(1130);
+  pickShapes(NETS, 20, R).forEach(cs => {
+    const f = foldInfo(cs), g = Math.floor(R() * 6);
+    P.opp.push({ cells: cs, given: g, answer: f.opposite(g) });
+  });
+  R = rng(77);
+  pickShapes(BADS, 20, R).forEach(cs => {
+    const f = foldInfo(cs);
+    P.over.push({ cells: cs, answer: [...f.overlap].sort((a, b) => a - b) });
+  });
+  return P;
+}
+const PROBLEMS = makeProblems();
+
+// ───────── 3D 접기 ─────────
+function Fold3D(el, S) {
+  el.classList.add('f3');
+  el.innerHTML = '<div class="f3-scene"></div>';
+  const scene = el.firstChild;
+  let rx = 55, rz = -28, t = 0, hinges = [], skins = [], raf = null;
+  const apply = () => {
+    scene.style.transform = `rotateX(${rx}deg) rotateZ(${rz}deg) translateZ(${-S / 2 * t}px)`;
+    for (const h of hinges) h.el.style.transform = h.f(90 * t);
+  };
+  function set(cs, info) {
+    stop(); scene.innerHTML = ''; hinges = []; skins = []; t = 0;
+    const faces = [];
+    const mk = i => {
+      const d = document.createElement('div'); d.className = 'face';
+      d.style.width = d.style.height = S + 'px';
+      const s = document.createElement('div'); s.className = 'skin'; d.appendChild(s);
+      faces[i] = d; skins[i] = s; return d;
+    };
+    const root = mk(info.root); root.style.left = root.style.top = -S / 2 + 'px'; scene.appendChild(root);
+    for (const e of info.tree) {
+      const d = mk(e.to), st = d.style;
+      if (e.d === 'e') { st.left = S + 'px'; st.top = 0; st.transformOrigin = `0px ${S / 2}px`; hinges.push({ el: d, f: a => `rotateY(${-a}deg)` }); }
+      if (e.d === 'w') { st.left = -S + 'px'; st.top = 0; st.transformOrigin = `${S}px ${S / 2}px`; hinges.push({ el: d, f: a => `rotateY(${a}deg)` }); }
+      if (e.d === 's') { st.left = 0; st.top = S + 'px'; st.transformOrigin = `${S / 2}px 0px`; hinges.push({ el: d, f: a => `rotateX(${a}deg)` }); }
+      if (e.d === 'n') { st.left = 0; st.top = -S + 'px'; st.transformOrigin = `${S / 2}px ${S}px`; hinges.push({ el: d, f: a => `rotateX(${-a}deg)` }); }
+      faces[e.from].appendChild(d);
+    }
+    apply();
+    return skins;
+  }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = null; }
+  function setT(v) { stop(); t = v; apply(); }
+  function play(to, dur) {
+    stop(); const from = t, t0 = performance.now();
+    const step = now => {
+      const p = Math.min(1, (now - t0) / dur), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      t = from + (to - from) * e; apply(); api.onT && api.onT(t);
+      if (p < 1) raf = requestAnimationFrame(step); else raf = null;
+    };
+    raf = requestAnimationFrame(step);
+  }
+  let drag = null;
+  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, rx, rz }; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => { if (!drag) return; rz = drag.rz - (e.clientX - drag.x) * .5; rx = Math.max(0, Math.min(90, drag.rx - (e.clientY - drag.y) * .4)); apply(); });
+  el.addEventListener('pointerup', () => drag = null);
+  const api = { set, setT, play, stop, onT: null };
+  return api;
+}
+
+// ───────── 화면 ─────────
+const F = Fold3D(document.getElementById('fold'), 78);
+F.onT = t => document.getElementById('slider').value = Math.round(t * 100);
+document.getElementById('slider').oninput = e => F.setT(e.target.value / 100);
+
+const $ = id => document.getElementById(id);
+const COL = { face: '#FFFFFF', given: '#FFD23F', sel: '#C9DBF5', ok: '#BFE6CF', bad: '#F6C1C8', miss: '#EEF1F3' };
+const INK = '#22303A', RED = '#D7263D', GREEN = '#2A9D5C', BLUE = '#1F5FBF', GRAY = '#AEB8BF';
+const MAX_TRY = 3;
+const MODE = {
+  edge: { name: '만나는 선분 찾기', q: '전개도를 접었을 때 <span class="r">빨간 선분</span>과 맞닿는 선분을 찾아 누르세요.' },
+  opp: { name: '마주 보는 면 찾기', q: '전개도를 접었을 때 <span class="y">★ 면</span>과 마주 보는 면을 찾아 누르세요.' },
+  over: { name: '겹치는 면 찾기', q: '이 모양을 접으면 서로 겹치는 면이 생겨요. 겹치는 면을 모두 찾아 누르세요.' },
+};
+let cur = null;
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+function show(id) { for (const s of ['home', 'game', 'result']) $(s).classList.toggle('hidden', s !== id); window.scrollTo(0, 0); }
+function goHome() {
+  F.stop();
+  for (const m of ['edge', 'opp', 'over']) { const b = store.get('cubenet_best_' + m); $('best-' + m).textContent = b != null ? `최고 기록 ${b} / 20` : ''; }
+  show('home');
+}
+function startMode(mode, list) {
+  cur = { mode, list: list || PROBLEMS[mode].map((_, i) => i), pos: 0, results: {}, full: !list };
+  show('game'); load();
+}
+function retryWrong() { startMode(cur.mode, cur.list.filter(i => !cur.results[i].ok)); }
+const prob = () => PROBLEMS[cur.mode][cur.list[cur.pos]];
+const edgeKey = e => e.i + e.side;
+
+function ticks(el, upto) {
+  $(el).innerHTML = cur.list.map((id, k) => {
+    const r = cur.results[id];
+    return `<i class="${r ? (r.ok ? 'ok' : 'no') : (k === upto ? 'now' : '')}"></i>`;
+  }).join('');
+}
+function load() {
+  const p = prob();
+  cur.sel = cur.mode === 'over' ? new Set() : null; cur.done = false; cur.tries = 0; cur.missed = new Set();
+  $('gName').textContent = MODE[cur.mode].name + (cur.full ? '' : ' (놓친 문제 다시 풀기)');
+  $('gCount').textContent = `${cur.list[cur.pos] + 1}번 문제`;
+  ticks('ticks', cur.pos);
+  $('gQ').innerHTML = MODE[cur.mode].q + (cur.mode === 'over' ? ` 겹치는 면은 모두 ${p.answer.length}개예요.` : '');
+  $('gMsg').textContent = ''; $('gMsg').className = 'msg'; $('gKey').innerHTML = '';
+  $('bCheck').classList.remove('hidden'); $('bReset').classList.remove('hidden'); $('bNext').classList.add('hidden');
+  $('wait').classList.remove('hidden'); $('fold').classList.add('hidden'); $('foldCtrl').classList.add('hidden'); $('dragTip').classList.add('hidden');
+  lives(); drawNet(); updateCheck();
+}
+function lives() {
+  let s = '남은 기회 ';
+  for (let k = 0; k < MAX_TRY; k++) s += `<b class="${k < cur.tries ? 'used' : ''}"></b>`;
+  $('lives').innerHTML = s;
+}
+function updateCheck() { $('bCheck').disabled = cur.mode === 'over' ? cur.sel.size === 0 : cur.sel == null; }
+function resetSel() { if (cur.done) return; cur.sel = cur.mode === 'over' ? new Set() : null; drawNet(); updateCheck(); }
+
+// 전개도 그리기 (문제 화면과 처음 화면 그림에 함께 씀)
+function netSVG(p, mode, st, CS = 66) {
+  const cs = p.cells, PAD = 16, done = st.done;
+  const W = Math.max(...cs.map(c => c[0])) + 1, H = Math.max(...cs.map(c => c[1])) + 1;
+  const idx = new Map(cs.map((c, i) => [K(...c), i]));
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * CS + PAD * 2}" height="${H * CS + PAD * 2}" viewBox="${-PAD} ${-PAD} ${W * CS + PAD * 2} ${H * CS + PAD * 2}">`;
+  const sel = st.sel, missed = st.missed || new Set();
+  const fill = i => {
+    if (mode === 'opp') {
+      if (i === p.given) return COL.given;
+      if (done && i === p.answer) return COL.ok;
+      if (missed.has(i)) return COL.miss;
+      if (i === sel) return COL.sel;
+    }
+    if (mode === 'over') {
+      if (done && p.answer.includes(i)) return COL.bad;
+      if (sel && sel.has(i)) return COL.sel;
+    }
+    return COL.face;
+  };
+  cs.forEach(([x, y], i) => {
+    const can = st.interactive && !done && ((mode === 'opp' && i !== p.given && !missed.has(i)) || mode === 'over');
+    s += `<rect x="${x * CS}" y="${y * CS}" width="${CS}" height="${CS}" fill="${fill(i)}" ${can ? `onclick="pickFace(${i})" style="cursor:pointer"` : ''}/>`;
+    const cx = x * CS + CS / 2, cy = y * CS + CS / 2;
+    if (mode === 'opp' && i === p.given) s += `<text x="${cx}" y="${cy + CS * .15}" font-size="${CS * .45}" text-anchor="middle" fill="${INK}" pointer-events="none">★</text>`;
+    if (mode === 'opp' && missed.has(i)) s += `<path d="M${cx - 12} ${cy - 12}L${cx + 12} ${cy + 12}M${cx + 12} ${cy - 12}L${cx - 12} ${cy + 12}" stroke="${GRAY}" stroke-width="3" stroke-linecap="round"/>`;
+  });
+  const seg = (x, y, d) => { const [[a, b], [c, e]] = SIDE_PTS[d]; return [(x + a) * CS, (y + b) * CS, (x + c) * CS, (y + e) * CS]; };
+  cs.forEach(([x, y], i) => {
+    for (const [dx, dy, d] of D4) {
+      const inner = idx.has(K(x + dx, y + dy));
+      const [x1, y1, x2, y2] = seg(x, y, d);
+      if (inner) { if (d === 'e' || d === 's') s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="5 5" pointer-events="none"/>`; continue; }
+      let col = INK, w = 2.5, dash = '';
+      if (mode === 'edge') {
+        const is = e => e && e.i === i && e.side === d;
+        if (is(p.given)) { col = RED; w = CS * .13; }
+        else if (done && is(p.answer)) { col = GREEN; w = CS * .13; }
+        else if (missed.has(i + d)) { col = GRAY; w = CS * .09; dash = 'stroke-dasharray="3 7"'; }
+        else if (is(sel)) { col = BLUE; w = CS * .13; }
+      }
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${dash} pointer-events="none"/>`;
+      if (st.interactive && mode === 'edge' && !done && !(p.given.i === i && p.given.side === d) && !missed.has(i + d))
+        s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,0,0,0)" stroke-width="24" style="cursor:pointer" onclick="pickEdge(${i},'${d}')"/>`;
+    }
+  });
+  return s + '</svg>';
+}
+function drawNet() { $('net').innerHTML = netSVG(prob(), cur.mode, { sel: cur.sel, done: cur.done, missed: cur.missed, interactive: true }); }
+function pickFace(i) {
+  if (cur.done) return;
+  if (cur.mode === 'opp') cur.sel = i; else cur.sel.has(i) ? cur.sel.delete(i) : cur.sel.add(i);
+  drawNet(); updateCheck();
+}
+function pickEdge(i, side) { if (cur.done) return; cur.sel = { i, side }; drawNet(); updateCheck(); }
+
+function check() {
+  const p = prob(), m = cur.mode;
+  let ok;
+  if (m === 'edge') ok = cur.sel.i === p.answer.i && cur.sel.side === p.answer.side;
+  if (m === 'opp') ok = cur.sel === p.answer;
+  if (m === 'over') ok = cur.sel.size === p.answer.length && p.answer.every(i => cur.sel.has(i));
+  cur.tries++;
+  if (ok) return finish(true);
+  if (cur.tries >= MAX_TRY) return finish(false);
+  const left = MAX_TRY - cur.tries;
+  if (m === 'edge') { cur.missed.add(edgeKey(cur.sel)); cur.sel = null; }
+  if (m === 'opp') { cur.missed.add(cur.sel); cur.sel = null; }
+  let msg = `아니에요. 다시 골라 보세요. 남은 기회는 ${left}번이에요.`;
+  if (m === 'over') {
+    const hit = p.answer.filter(i => cur.sel.has(i)).length, extra = cur.sel.size - hit;
+    msg = `아직 아니에요. 고른 면 중 겹치는 면은 ${hit}개` + (extra ? `, 아닌 면은 ${extra}개예요.` : '예요.') + ` 남은 기회는 ${left}번이에요.`;
+  }
+  $('gMsg').textContent = msg; $('gMsg').className = 'msg no';
+  lives(); drawNet(); updateCheck();
+}
+function finish(ok) {
+  const p = prob(), m = cur.mode;
+  cur.results[cur.list[cur.pos]] = { ok, tries: cur.tries };
+  cur.done = true; cur.sel = m === 'over' ? new Set() : null;
+  lives(); drawNet(); ticks('ticks', -1);
+  $('gMsg').textContent = ok ? (cur.tries === 1 ? '맞았어요. 한 번에 찾았네요.' : `맞았어요. ${cur.tries}번 만에 찾았어요.`) : '기회를 모두 썼어요. 정답을 확인하고 접어 보세요.';
+  $('gMsg').className = 'msg ' + (ok ? 'ok' : 'end');
+  $('gKey').innerHTML = m === 'edge' ? `<span style="background:${RED}"></span>주어진 선분<span style="background:${GREEN}"></span>맞닿는 선분`
+    : m === 'opp' ? `<span class="sq" style="background:${COL.given}"></span>★ 면<span class="sq" style="background:${COL.ok}"></span>마주 보는 면`
+    : `<span class="sq" style="background:${COL.bad}"></span>겹치는 면`;
+  $('bCheck').classList.add('hidden'); $('bReset').classList.add('hidden'); $('bNext').classList.remove('hidden');
+  $('bNext').textContent = cur.pos + 1 >= cur.list.length ? '결과 보기' : '다음 문제';
+  $('wait').classList.add('hidden'); $('fold').classList.remove('hidden'); $('foldCtrl').classList.remove('hidden'); $('dragTip').classList.remove('hidden');
+  const info = foldInfo(p.cells), skins = F.set(p.cells, info);
+  const B = { n: 'Top', e: 'Right', s: 'Bottom', w: 'Left' };
+  skins.forEach((sk, i) => {
+    if (m === 'opp') { if (i === p.given) { sk.style.background = COL.given; sk.textContent = '★'; } if (i === p.answer) sk.style.background = COL.ok; }
+    if (m === 'over' && p.answer.includes(i)) sk.style.background = COL.bad;
+  });
+  if (m === 'edge') {
+    const mark = (e, c) => { const st = skins[e.i].style; st['border' + B[e.side] + 'Color'] = c; st['border' + B[e.side] + 'Width'] = '8px'; };
+    mark(p.given, RED); mark(p.answer, GREEN);
+  }
+  setTimeout(() => F.play(1, 2400), 250);
+  $('bNext').focus();
+}
+function next() {
+  F.stop();
+  if (cur.pos + 1 < cur.list.length) { cur.pos++; load(); return; }
+  const n = cur.list.length, rs = cur.list.map(i => cur.results[i]);
+  const right = rs.filter(r => r.ok).length, first = rs.filter(r => r.ok && r.tries === 1).length;
+  if (cur.full) { const b = store.get('cubenet_best_' + cur.mode); if (b == null || right > b) store.set('cubenet_best_' + cur.mode, right); }
+  $('rName').textContent = MODE[cur.mode].name + (cur.full ? '' : ' (놓친 문제 다시 풀기)');
+  ticks('rTicks', -1);
+  $('rScore').textContent = `${right} / ${n}`;
+  $('rFirst').textContent = `한 번에 맞힌 문제는 ${first}개예요.`;
+  const miss = cur.list.filter(i => !cur.results[i].ok);
+  $('rMiss').textContent = miss.length ? `기회를 모두 써서 놓친 문제: ${miss.map(i => i + 1 + '번').join(', ')}` : '놓친 문제가 없어요.';
+  $('bRetry').classList.toggle('hidden', !miss.length);
+  show('result');
+}
+// 처음 화면 그림
+(function () {
+  const pick = (cells, mode, extra) => Object.assign({ cells }, extra);
+  const cross = norm([[1, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2]]);
+  const fi = foldInfo(cross);
+  const g = fi.edges.find(e => e.i === 0 && e.side === 'w');
+  $('pic-edge').innerHTML = netSVG({ cells: cross, given: { i: g.i, side: g.side }, answer: fi.partner(g) }, 'edge', { done: false }, 22);
+  $('pic-opp').innerHTML = netSVG({ cells: cross, given: 1, answer: fi.opposite(1) }, 'opp', { done: false }, 22);
+  const bad = norm([[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [2, 1]]);
+  $('pic-over').innerHTML = netSVG({ cells: bad, answer: [...foldInfo(bad).overlap] }, 'over', { done: true }, 18);
+})();
+goHome();
+</script>
+</body>
+</html>

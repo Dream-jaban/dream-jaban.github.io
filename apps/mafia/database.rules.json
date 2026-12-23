@@ -1,0 +1,40 @@
+{
+  "rules": {
+    "roomTimes": {
+      ".read": "auth != null && query.orderByValue == true && query.endAt != null && query.endAt <= now - 43200000",
+      ".indexOn": ".value",
+      "$code": {
+        ".write": "auth != null && ((!data.exists() && newData.isNumber() && root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid) || (!newData.exists() && (data.val() < now - 43200000 || root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid)))"
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".write": "auth != null && (!data.exists() || data.child('meta/hostUid').val() === auth.uid || (!newData.exists() && data.child('meta/createdAt').val() < now - 43200000))",
+        "meta": { ".read": true },
+        "pub": { ".read": true },
+        "players": {
+          ".read": true,
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $code + '/meta').exists()",
+            ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 12 && newData.child('no').isNumber() && newData.child('nick').isString() && newData.child('nick').val().length <= 6)"
+          }
+        },
+        "priv": {
+          "$uid": {
+            ".read": "auth != null && (auth.uid === $uid || root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid)"
+          }
+        },
+        "act": {
+          ".read": "auth != null && root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $code + '/meta').exists()"
+          }
+        },
+        "hs": {
+          ".read": "auth != null && root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid"
+        }
+      }
+    }
+  }
+}

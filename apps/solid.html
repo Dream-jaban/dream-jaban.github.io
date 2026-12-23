@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>입체도형 돌려 보기</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: #f6f7fb; color: #222;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: #666; margin: 0 0 10px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
+  .group { display: flex; background: #e6e8f0; border-radius: 10px; padding: 3px; }
+  .group button {
+    border: none; background: transparent; padding: 7px 16px; border-radius: 8px;
+    font-size: 15px; font-weight: 600; color: #555; cursor: pointer; font-family: inherit;
+  }
+  .group button.on { background: #fff; color: #2b59c3; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .tool {
+    border: 1px solid #d0d4e0; background: #fff; padding: 7px 12px; border-radius: 8px;
+    font-size: 14px; cursor: pointer; font-family: inherit;
+  }
+  .tool.on { background: #2b59c3; color: #fff; border-color: #2b59c3; }
+  .tool:disabled { opacity: .4; cursor: default; }
+  .grow { font-weight: 700; }
+  .stage {
+    background: #fff; border-radius: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    position: relative; overflow: hidden;
+  }
+  canvas { display: block; width: 100%; touch-action: none; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+  .hint {
+    position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: #888;
+    pointer-events: none; background: rgba(255,255,255,.8); padding: 2px 6px; border-radius: 6px;
+  }
+  .msg {
+    position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+    font-size: 17px; font-weight: 700; padding: 8px 16px; border-radius: 20px;
+    background: rgba(255,255,255,.92); box-shadow: 0 1px 4px rgba(0,0,0,.15);
+    pointer-events: none; opacity: 0; transition: opacity .4s; white-space: nowrap;
+  }
+  .msg.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<h1>🧊 입체도형 돌려 보기</h1>
+<p class="sub">도형을 끌어서 돌려 보고, 두 면을 골라 끝없이 늘여 보세요.</p>
+
+<div class="bar">
+  <div class="group" id="shapeGroup">
+    <button data-shape="cube" class="on">정육면체</button>
+    <button data-shape="cuboid">직육면체</button>
+  </div>
+  <button class="tool" id="autoBtn">🔄 저절로 돌기</button>
+  <button class="tool" id="resetBtn">↩ 처음 위치</button>
+</div>
+
+<div class="bar">
+  <div class="group" id="pairGroup">
+    <button data-pair="opp">마주 보는 두 면</button>
+    <button data-pair="adj">이웃한 두 면</button>
+  </div>
+  <button class="tool" id="nextBtn" disabled>🔁 다른 두 면</button>
+  <button class="tool grow" id="growBtn" disabled>↔ 면 늘이기</button>
+</div>
+
+<div class="stage">
+  <canvas id="cv"></canvas>
+  <div class="msg" id="msg"></div>
+  <div class="hint">끌어서 돌리기</div>
+</div>
+
+<script>
+(function () {
+  // 꼭짓점 i: x = i&1, y = (i>>1)&1, z = (i>>2)&1
+  // 면 순서: 0 왼쪽, 1 오른쪽, 2 아래, 3 위, 4 뒤, 5 앞
+  const FACES = [[0,2,6,4],[1,5,7,3],[0,4,5,1],[2,3,7,6],[0,1,3,2],[4,6,7,5]];
+  const FACE_AXIS = [0, 0, 1, 1, 2, 2];
+  const FACE_COLORS = ['#ffe8cc','#ffe8cc','#d3f9d8','#d3f9d8','#d0ebff','#d0ebff'];
+  const EDGES = [];
+  for (let i = 0; i < 8; i++)
+    for (let j = i + 1; j < 8; j++) {
+      const d = i ^ j;
+      if (d === 1 || d === 2 || d === 4) EDGES.push([i, j]);
+    }
+  const EDGE_FACES = EDGES.map(([a, b]) => FACES.map((f, k) => (f.includes(a) && f.includes(b)) ? k : -1).filter(k => k >= 0));
+
+  const PAIRS = {
+    opp: [[2, 3], [4, 5], [0, 1]],          // 아래-위, 뒤-앞, 왼쪽-오른쪽
+    adj: [[3, 5], [5, 1], [3, 1], [2, 4]]   // 위-앞, 앞-오른쪽, 위-오른쪽, 아래-뒤
+  };
+  const PAIR_COLORS = [['#e64980', 'rgba(230,73,128,'], ['#1c7ed6', 'rgba(28,126,214,']];
+  const MEET = '#f03e3e';
+
+  const DIMS = { cube: [3, 3, 3], cuboid: [4, 2, 2.5] }; // [가로, 높이, 세로]
+  const DEFAULT_VIEW = { yaw: -0.65, pitch: 0.42 };
+  const state = {
+    shape: 'cube', yaw: DEFAULT_VIEW.yaw, pitch: DEFAULT_VIEW.pitch, auto: false,
+    pairType: null, pairIdx: 0, grow: 0, growTarget: 0
+  };
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const msg = document.getElementById('msg');
+  let W = 0, H = 0, dirty = true;
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    W = cv.parentElement.clientWidth;
+    H = Math.max(320, Math.min(580, Math.round(W * 0.72)));
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dirty = true;
+  }
+
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+  function draw() {
+    if (!W) return;
+    const dims = DIMS[state.shape];
+    const half = dims.map(d => d / 2);
+    const diag = Math.hypot(dims[0], dims[1], dims[2]);
+    const g = ease(state.grow);
+    const D = diag * 8;
+    const s = Math.min(W, H) * 0.62 / diag / (1 + 0.55 * g);
+    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+
+    function rot(p) {
+      const x1 = p[0] * cy + p[2] * sy, z1 = -p[0] * sy + p[2] * cy;
+      return [x1, p[1] * cp - z1 * sp, p[1] * sp + z1 * cp];
+    }
+    function proj(r) {
+      const f = D / (D - r[2]);
+      return { x: W / 2 + r[0] * s * f, y: H / 2 - r[1] * s * f };
+    }
+
+    const R = [], P = [];
+    for (let i = 0; i < 8; i++) {
+      const p = [(i & 1) ? half[0] : -half[0], (i >> 1 & 1) ? half[1] : -half[1], (i >> 2 & 1) ? half[2] : -half[2]];
+      const r = rot(p);
+      R.push(r); P.push(proj(r));
+    }
+
+    const vis = [], depth = [];
+    FACES.forEach(f => {
+      let cx = 0, cyy = 0, cz = 0;
+      f.forEach(v => { cx += R[v][0] / 4; cyy += R[v][1] / 4; cz += R[v][2] / 4; });
+      vis.push(-cx * cx - cyy * cyy + cz * (D - cz) > 0);
+      depth.push(cz);
+    });
+
+    const pair = state.pairType ? PAIRS[state.pairType][state.pairIdx] : null;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+
+    // 1) 보이는 면
+    [0,1,2,3,4,5].sort((p, q) => depth[p] - depth[q]).forEach(k => {
+      if (!vis[k]) return;
+      ctx.beginPath();
+      FACES[k].forEach((v, n) => n ? ctx.lineTo(P[v].x, P[v].y) : ctx.moveTo(P[v].x, P[v].y));
+      ctx.closePath();
+      const pi = pair ? pair.indexOf(k) : -1;
+      ctx.fillStyle = pi >= 0 ? PAIR_COLORS[pi][1] + '0.55)' : FACE_COLORS[k];
+      ctx.fill();
+    });
+
+    // 2) 고른 면 (가려진 면도 보이도록 테두리와 빗금 느낌으로)
+    if (pair) {
+      pair.forEach((k, pi) => {
+        if (vis[k]) return;
+        ctx.beginPath();
+        FACES[k].forEach((v, n) => n ? ctx.lineTo(P[v].x, P[v].y) : ctx.moveTo(P[v].x, P[v].y));
+        ctx.closePath();
+        ctx.fillStyle = PAIR_COLORS[pi][1] + '0.25)';
+        ctx.fill();
+      });
+    }
+
+    // 3) 늘인 면
+    if (pair && g > 0.001) {
+      const EXT = diag * 1.6 * g;
+      const planes = pair.map((k, pi) => {
+        const ax = FACE_AXIS[k], sign = k % 2 ? 1 : -1;
+        const [u, v] = [0, 1, 2].filter(n => n !== ax);
+        const eu = half[u] + EXT, ev = half[v] + EXT;
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+          const p = [0, 0, 0];
+          p[ax] = sign * half[ax]; p[u] = a * eu; p[v] = b * ev;
+          return rot(p);
+        });
+        const zc = corners.reduce((t, c) => t + c[2], 0) / 4;
+        return { pi, pts: corners.map(proj), zc };
+      }).sort((a, b) => a.zc - b.zc);
+      planes.forEach(pl => {
+        ctx.beginPath();
+        pl.pts.forEach((p, n) => n ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = PAIR_COLORS[pl.pi][1] + (0.22 * Math.min(1, g * 3)) + ')';
+        ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = PAIR_COLORS[pl.pi][1] + '0.7)';
+        ctx.stroke();
+      });
+
+      // 이웃한 두 면: 만나는 선을 함께 늘여 보여 줌
+      if (state.pairType === 'adj') {
+        const [k1, k2] = pair;
+        const a1 = FACE_AXIS[k1], a2 = FACE_AXIS[k2];
+        const along = [0, 1, 2].find(n => n !== a1 && n !== a2);
+        const e = half[along] + EXT;
+        const mk = t => {
+          const p = [0, 0, 0];
+          p[a1] = (k1 % 2 ? 1 : -1) * half[a1];
+          p[a2] = (k2 % 2 ? 1 : -1) * half[a2];
+          p[along] = t;
+          return proj(rot(p));
+        };
+        const A = mk(-e), B = mk(e);
+        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
+        ctx.lineWidth = 5; ctx.strokeStyle = MEET; ctx.globalAlpha = Math.min(1, g * 2);
+        ctx.stroke(); ctx.globalAlpha = 1;
+      }
+    }
+
+    // 4) 보이지 않는 모서리 (점선)
+    ctx.strokeStyle = '#868e96'; ctx.lineWidth = 1.8; ctx.setLineDash([7, 6]);
+    EDGES.forEach(([p, q], i) => {
+      if (EDGE_FACES[i].some(k => vis[k])) return;
+      ctx.beginPath(); ctx.moveTo(P[p].x, P[p].y); ctx.lineTo(P[q].x, P[q].y); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // 5) 보이는 모서리
+    ctx.strokeStyle = '#343a40'; ctx.lineWidth = 2.5;
+    EDGES.forEach(([p, q], i) => {
+      if (!EDGE_FACES[i].some(k => vis[k])) return;
+      ctx.beginPath(); ctx.moveTo(P[p].x, P[p].y); ctx.lineTo(P[q].x, P[q].y); ctx.stroke();
+    });
+
+    // 안내 문구
+    if (pair && state.growTarget === 1 && state.grow > 0.9) {
+      if (state.pairType === 'opp') {
+        msg.innerHTML = '두 면을 아무리 늘여도 <span style="color:#2b8a3e">만나지 않아요</span>';
+      } else {
+        msg.innerHTML = '두 면을 늘이면 <span style="color:' + MEET + '">한 선에서 만나요</span>';
+      }
+      msg.classList.add('show');
+    } else {
+      msg.classList.remove('show');
+    }
+  }
+
+  // 반복 그리기
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state.auto && !dragging) { state.yaw += 0.5 * dt; dirty = true; }
+    if (state.grow !== state.growTarget) {
+      const step = dt / 1.6; // 1.6초 동안 늘어남
+      state.grow = state.growTarget > state.grow
+        ? Math.min(state.growTarget, state.grow + step)
+        : Math.max(state.growTarget, state.grow - step * 1.5);
+      dirty = true;
+    }
+    if (dirty) { draw(); dirty = false; }
+    requestAnimationFrame(loop);
+  }
+
+  // 버튼
+  const $ = id => document.getElementById(id);
+  const growBtn = $('growBtn'), nextBtn = $('nextBtn');
+  function setGrow(on) {
+    state.growTarget = on ? 1 : 0;
+    growBtn.textContent = on ? '↩ 원래대로' : '↔ 면 늘이기';
+    growBtn.classList.toggle('on', on);
+    dirty = true;
+  }
+
+  document.querySelectorAll('#shapeGroup button').forEach(btn => btn.onclick = () => {
+    state.shape = btn.dataset.shape;
+    document.querySelectorAll('#shapeGroup button').forEach(b => b.classList.toggle('on', b === btn));
+    dirty = true;
+  });
+  document.querySelectorAll('#pairGroup button').forEach(btn => btn.onclick = () => {
+    const t = btn.dataset.pair;
+    state.pairType = state.pairType === t ? null : t;   // 다시 누르면 끄기
+    state.pairIdx = 0; state.grow = 0; setGrow(false);
+    document.querySelectorAll('#pairGroup button').forEach(b => b.classList.toggle('on', b.dataset.pair === state.pairType));
+    growBtn.disabled = nextBtn.disabled = !state.pairType;
+  });
+  nextBtn.onclick = () => {
+    if (!state.pairType) return;
+    state.pairIdx = (state.pairIdx + 1) % PAIRS[state.pairType].length;
+    state.grow = 0; setGrow(false);
+  };
+  growBtn.onclick = () => setGrow(state.growTarget !== 1);
+
+  $('autoBtn').onclick = () => { state.auto = !state.auto; $('autoBtn').classList.toggle('on', state.auto); };
+  $('resetBtn').onclick = () => { state.yaw = DEFAULT_VIEW.yaw; state.pitch = DEFAULT_VIEW.pitch; dirty = true; };
+
+  // 끌어서 돌리기
+  let dragging = false, lastX = 0, lastY = 0;
+  cv.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    cv.setPointerCapture(e.pointerId); cv.classList.add('dragging');
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    state.yaw += (e.clientX - lastX) * 0.01;
+    state.pitch = Math.max(-1.5, Math.min(1.5, state.pitch + (e.clientY - lastY) * 0.01));
+    lastX = e.clientX; lastY = e.clientY;
+    dirty = true;
+  });
+  const stop = () => { dragging = false; cv.classList.remove('dragging'); };
+  cv.addEventListener('pointerup', stop);
+  cv.addEventListener('pointercancel', stop);
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

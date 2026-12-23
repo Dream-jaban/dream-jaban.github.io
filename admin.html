@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
+<title>자료실 관리</title>
+<link rel="icon" href="images/art/star.webp">
+<style>
+:root{color-scheme:light;--ink:#2b211a;--brown:#7a5538;--soft:#6a5544;--card:#fffcf2;--edge:#cdb193;--green:#467a5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fdf6e4;color:var(--ink);font:16px/1.6 "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+[hidden]{display:none!important}
+h1,h2,p,ol{margin:0}
+h1{font-size:22px}h2{font-size:20px}
+a{color:#2f6148}
+:focus-visible{outline:3px solid #2f6fb0;outline-offset:2px}
+header{position:sticky;top:0;z-index:2;background:var(--green);color:#fff;border-bottom:3px solid var(--brown)}
+header>div,main{width:min(920px,100% - 32px);margin:auto}
+header>div{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-block:10px}
+header h1{flex:1}
+header a{color:inherit}
+main{display:grid;gap:22px;padding-block:24px 60px}
+section,form{display:grid;gap:14px;padding:22px;border:2px solid var(--edge);border-radius:14px;background:var(--card)}
+button,.pick{min-height:44px;padding:4px 16px;border:2px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+button:hover{background:#fbeccb}
+button:disabled{opacity:.5;cursor:default}
+.go{background:#bcd8ae;border-color:#5f8c62}.go:hover{background:#a9cb99}
+.del{color:#a3341c}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{display:grid;gap:4px;font-weight:700}
+label small,.hint{font-weight:400;font-size:14px;color:var(--soft)}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:2px solid var(--edge);border-radius:10px;background:#fff;color:inherit;font:inherit}
+input[type=checkbox]{width:20px;min-height:20px;flex:none}
+input[type=file]{padding:6px}
+.check{display:flex;gap:10px;align-items:center;font-weight:500}
+.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+fieldset{margin:0;padding:14px;border:2px solid var(--edge);border-radius:10px;display:grid;gap:10px}
+legend{font-weight:700;padding-inline:6px}
+#list{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px;border:2px solid #e9d6b6;border-radius:10px;background:#fff}
+.item img{width:96px;aspect-ratio:10/7;object-fit:cover;object-position:top;border-radius:6px;background:#f3e6cb}
+.item b{display:block}
+.item .row button{padding:4px 11px}
+#preview{width:220px;aspect-ratio:10/7;object-fit:cover;object-position:top;border:2px solid var(--edge);border-radius:8px}
+#say{padding:12px 16px;border-radius:10px;background:#d9ead0;border:2px solid #5f8c62}
+#say.bad{background:#fbe0d6;border-color:#c2573a}
+@media(max-width:680px){.two{grid-template-columns:minmax(0,1fr)}.item{grid-template-columns:72px minmax(0,1fr)}.item img{width:72px}.item .row{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div><h1>자료실 관리</h1><a href="./">자료실 보기</a><span id="state"></span><button id="save" class="go" hidden disabled>사이트에 반영</button></div></header>
+<main>
+  <p id="say" role="status" hidden></p>
+
+  <form id="login">
+    <h2>본인 확인</h2>
+    <p>GitHub에서 만든 열쇠(토큰)를 넣으면 자료를 고칠 수 있습니다. 이 저장소에 쓸 권한이 없는 열쇠로는 아무것도 바꿀 수 없습니다.</p>
+    <input type="text" id="owner" autocomplete="username" readonly aria-label="GitHub 계정">
+    <label>열쇠<input type="password" id="token" autocomplete="current-password" required></label>
+    <p class="hint">이 페이지는 열쇠를 저장하지 않습니다. 새로고침하면 다시 넣어야 합니다. 학교 공용 컴퓨터에서는 브라우저의 ‘비밀번호 저장’도 누르지 마세요.</p>
+    <div class="row"><button class="go">들어가기</button><button type="button" id="practice" hidden>연습으로 열기 (저장 안 됨)</button></div>
+    <details><summary>열쇠를 처음 만드는 방법</summary>
+      <ol>
+        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 열쇠 만들기</a>를 엽니다.</li>
+        <li>이름을 적고 만료일(Expiration)을 정합니다. 90일 정도가 알맞습니다.</li>
+        <li>Repository access에서 Only select repositories를 누르고 <b id="repoName"></b> 하나만 고릅니다.</li>
+        <li>Permissions에서 Contents를 더하고 Read and write로 바꿉니다. 다른 권한은 더하지 않습니다.</li>
+        <li>Generate token을 누르고, 나온 글자를 복사해 위 칸에 넣습니다. 이 글자는 비밀번호와 같으니 누구에게도 보내지 마세요.</li>
+      </ol>
+    </details>
+  </form>
+
+  <div id="work" hidden style="display:grid;gap:22px">
+    <section>
+      <div class="row"><h2 style="flex:1">자료</h2><button id="add" class="go">새 자료</button></div>
+      <p class="hint">위에 있는 자료가 사이트에서도 먼저 보입니다. 고친 내용은 ‘사이트에 반영’을 눌러야 올라갑니다.</p>
+      <div id="list"></div>
+    </section>
+    <section>
+      <label>이력 <small>한 줄에 하나씩, ‘2026 | 인공지능 선도교사’처럼 적습니다.</small><textarea id="career" rows="7"></textarea></label>
+    </section>
+  </div>
+
+  <form id="edit" hidden>
+    <h2 id="editTitle"></h2>
+    <label>제목<input name="제목" required maxlength="40"></label>
+    <div class="two">
+      <label>자료실<select name="자료실"><option>수업</option><option>학급 운영</option><option>교실 놀이</option></select></label>
+      <label>학년<select name="학년"><option>전체</option><option>1학년</option><option>2학년</option><option>3학년</option><option>4학년</option><option>5학년</option><option>6학년</option></select></label>
+      <label>과목<select name="과목"><option value="">없음</option><option>국어</option><option>수학</option><option>사회</option><option>과학</option><option>도덕</option><option>실과</option><option>음악</option><option>미술</option><option>체육</option><option>창체</option></select></label>
+    </div>
+    <label>설명<textarea name="설명" rows="4" required maxlength="300"></textarea></label>
+    <label>태그 <small>쉼표로 나눕니다. 두세 개가 알맞습니다.</small><input name="태그"></label>
+    <label>화면 사진 <small>가로로 긴 사진이 좋습니다. 크기는 알아서 맞춥니다.</small><input type="file" id="pic" accept="image/png,image/jpeg,image/webp"></label>
+    <img id="preview" alt="고른 사진" hidden>
+    <fieldset id="links"><legend>단추</legend></fieldset>
+    <div class="row"><button type="button" id="addLink">단추 더하기</button></div>
+    <label class="check"><input type="checkbox" id="safe" required> 사진과 파일에 학생 이름, 얼굴, 공개하면 안 되는 내용이 없습니다.</label>
+    <div class="row"><button class="go">목록에 넣기</button><button type="button" id="cancel">취소</button></div>
+  </form>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>

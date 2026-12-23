@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리반 마피아 · 교실 화면</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/tv.css">
+</head>
+<body class="ph-lobby">
+<div class="sky"><div class="stars"></div><div class="clouds"></div><div class="fog"></div></div>
+<div class="tv">
+  <div class="ctl panel hidden" id="ctl"></div>
+  <header class="tv-top">
+    <div class="roombox panel hidden" id="roombox">
+      <div class="mini-qr" id="miniQr"></div>
+      <div><div class="lbl">방 번호</div><div class="code" id="roomCode"></div></div>
+    </div>
+    <div class="phase-title"><div class="day" id="dayLbl"></div><div class="name" id="phaseLbl">준비 중…</div></div>
+    <div class="timer hidden" id="timer">
+      <svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44" fill="none" stroke-width="8"/><circle class="fg" id="timerFg" cx="50" cy="50" r="44" fill="none" stroke-width="8" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg>
+      <div class="t" id="timerTxt"></div>
+    </div>
+  </header>
+  <main class="stage" id="stage"></main>
+  <section class="players panel" id="players"></section>
+</div>
+
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/net.js"></script>
+<script src="js/common.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/tv.js"></script>
+</body>
+</html>

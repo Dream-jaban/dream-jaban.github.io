@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리반 마피아 · 교사용 창</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { background: #0f1a2b; padding: 16px; }
+  .wrap { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 16px; }
+  .head .code { font-family: var(--title); font-size: 28px; color: var(--gold); letter-spacing: 3px; }
+  .head .ph { font-family: var(--title); font-size: 24px; }
+  .head .tm { font-family: var(--title); font-size: 26px; color: var(--gold); margin-right: auto; }
+  .warn-box { padding: 10px 14px; border-radius: 12px; background: rgba(224,82,74,.15); border: 1px solid rgba(224,82,74,.4); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  th { color: var(--muted); font-weight: 700; font-size: 13px; }
+  tr.dead td { opacity: .5; }
+  td select { background: #0d1a2e; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+  .ok { color: #8ff0bd; font-weight: 700; }
+  .wait { color: #7f8fa6; }
+  .cols { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start; }
+  .box { padding: 14px 16px; }
+  .box h3 { margin: 0 0 10px; font-size: 20px; }
+  .log div { padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 14px; line-height: 1.5; }
+  .assign-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .assign-top .btn { margin-left: auto; }
+  .chip.over { outline: 2px solid #ff8d86; }
+  .assign { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .assign label { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid transparent; font-weight: 700; }
+  .assign label.set { border-color: var(--gold); background: rgba(243,198,91,.12); }
+  .assign select { background: #0d1a2e; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font: inherit; font-weight: 400; }
+  .chat-log { max-height: 340px; overflow-y: auto; font-size: 14px; }
+  .chat-log div { padding: 5px 0; border-bottom: 1px dashed var(--line); line-height: 1.45; }
+  .chat-log .tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 0 6px; border-radius: 6px; margin-right: 4px; background: rgba(255,255,255,.1); }
+  .chat-log .tag.mafia { background: rgba(224,82,74,.35); }
+  .chat-log .tag.dead { background: rgba(150,150,170,.3); }
+  .chat-log .bad { color: #ff9c95; }
+  .chat-log .tm { color: var(--muted); font-size: 12px; margin-right: 4px; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head panel">
+    <div><div class="muted" style="font-size:12px">방 번호</div><div class="code" id="code"></div></div>
+    <div class="ph" id="ph"></div>
+    <div class="tm" id="tm"></div>
+    <button class="btn" data-c="togglePause" id="pauseBtn">멈춤</button>
+    <button class="btn" data-c="addTime">+30초</button>
+    <button class="btn" data-c="skip">다음 단계</button>
+    <button class="btn" data-c="chatToggle" id="chatToggle">채팅 끄기</button>
+  </div>
+  <div class="warn-box">이 창에는 모든 학생의 역할이 보여요. TV에 띄우지 말고 선생님 화면에서만 사용하세요. (진행은 TV 창이 하고 있어요. TV 창을 닫지 마세요)</div>
+  <div class="box panel hidden" id="assignBox">
+    <h3 id="assignTitle">직업 정하기</h3>
+    <div class="assign-top"><span id="assignSum"></span><button class="btn small" id="assignClear">모두 무작위로</button></div>
+    <div class="assign" id="assignRows"></div>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">정하지 않은 친구는 남은 직업 중에서 무작위로 받아요. 게임이 시작되면 다음 판은 다시 무작위로 돌아가요.</p>
+  </div>
+  <div class="cols">
+    <div class="box panel">
+      <h3>학생 현황 <span class="muted" style="font-size:14px" id="prog"></span></h3>
+      <table><thead><tr><th>이름</th><th>역할</th><th>상태</th><th id="actHead">이번 선택</th><th>대신 선택</th><th>채팅</th></tr></thead><tbody id="rows"></tbody></table>
+      <p class="muted" style="font-size:13px">태블릿이 없거나 연결이 끊긴 학생은 ‘대신 선택’으로 선생님이 골라 줄 수 있어요.</p>
+    </div>
+    <div class="box panel">
+      <h3>진행 기록</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+  <div class="cols">
+    <div class="box panel">
+      <h3>채팅 <span class="muted" style="font-size:14px">마피아·탈락자 채팅도 보여요</span></h3>
+      <div class="chat-log" id="chatLog"></div>
+    </div>
+    <div class="box panel">
+      <h3>막은 글</h3>
+      <div class="chat-log" id="chatBad"></div>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">나쁜 말을 3번 쓰면 그 판 동안 채팅이 막혀요. 학생 현황의 ‘풀기’로 다시 열 수 있어요.</p>
+    </div>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/net.js"></script>
+<script src="js/common.js"></script>
+<script>
+let code, hs = null, acts = {}, joined = {}, chan;
+async function main() {
+  await Net.init();
+  code = qs('room');
+  $('#code').textContent = code;
+  const meta = await Net.get(`rooms/${code}/meta`);
+  if (!meta || meta.hostUid !== Net.uid) {
+    document.querySelector('.wrap').innerHTML = '<div class="box panel"><h3>이 방의 교사용 창을 열 수 없어요</h3><p class="muted">TV 화면(방을 만든 창)의 ‘교사용 창’ 버튼으로 같은 브라우저에서 열어 주세요.</p></div>';
+    return;
+  }
+  chan = new BroadcastChannel('mafia-' + code);
+  Net.on(`rooms/${code}/hs`, (v) => { hs = v; render(); });
+  Net.on(`rooms/${code}/players`, (v) => { joined = v || {}; render(); });
+  Net.on(`rooms/${code}/act`, (v) => { acts = v || {}; render(); });
+  document.querySelector('.head').onclick = (e) => {
+    const b = e.target.closest('button[data-c]');
+    if (!b) return;
+    if (b.dataset.c === 'skip' && !confirm('지금 단계를 끝내고 다음으로 넘어갈까요?')) return;
+    if (b.dataset.c === 'chatToggle') return send('setSettings', [{ chat: hs.settings.chat === false }]);
+    send(b.dataset.c, b.dataset.c === 'addTime' ? [30] : []);
+  };
+  setInterval(tick, 250);
+}
+const send = (cmd, args = []) => chan.postMessage({ cmd, args });
+function key() {
+  const m = { roles: 'r', night: 'n' + hs.day, vote: 'v' + hs.day, judgment: 'j' + hs.day };
+  return m[hs.phase] ? `${hs.gid}:${m[hs.phase]}` : null;
+}
+const kindOf = () => ({ roles: 'r', night: 'n', vote: 'v', judgment: 'j' }[hs.phase]);
+const nm = (u) => (hs.names && hs.names[u]) || '?';
+
+// 직업 정하기: 대기실과 게임이 끝난 뒤(다음 판)에만 보인다
+const ROLE_ORDER = ['mafia', 'police', 'doctor', 'reporter', 'citizen'];
+function renderAssign() {
+  const show = !hs.hostPlays && (hs.phase === 'lobby' || hs.phase === 'end');
+  $('#assignBox').classList.toggle('hidden', !show);
+  if (!show) return;
+  $('#assignTitle').textContent = hs.phase === 'end' ? '다음 판 직업 정하기' : '직업 정하기';
+  const list = Object.entries(joined).filter(([, p]) => p && p.name).sort((a, b) => (a[1].no || 99) - (b[1].no || 99) || (a[1].joinedAt || 0) - (b[1].joinedAt || 0));
+  const forced = hs.forced || {};
+  const box = $('#assignRows');
+  const enough = list.length >= MIN_PLAYERS;
+  $('#assignClear').disabled = !Object.keys(forced).length;
+  if (!enough) {
+    $('#assignSum').innerHTML = `<span class="muted">학생이 ${MIN_PLAYERS}명 이상 들어오면 정할 수 있어요 (지금 ${list.length}명)</span>`;
+    box.innerHTML = '';
+    return;
+  }
+  const c = limitCounts(list.length, hs.settings.autoCounts ? defaultCounts(list.length, true) : hs.settings.counts, true);
+  const used = {};
+  list.forEach(([u]) => { if (forced[u]) used[forced[u]] = (used[forced[u]] || 0) + 1; });
+  const roles = ROLE_ORDER.filter((r) => c[r] > 0 || used[r]);
+  const over = roles.some((r) => (used[r] || 0) > c[r]);
+  $('#assignSum').innerHTML = roles.map((r) => `<span class="chip ${r} ${(used[r] || 0) > c[r] ? 'over' : ''}">${ROLES[r].name} ${used[r] || 0}/${c[r]}</span>`).join(' ')
+    + (over ? ' <span class="hl-red" style="font-size:14px">정해진 수를 넘친 친구는 무작위로 바뀌어요</span>' : '');
+  if (box.contains(document.activeElement)) return; // 고르는 중에는 다시 그리지 않는다
+  box.innerHTML = list.map(([u, p]) => `<label class="${forced[u] ? 'set' : ''}"><span>${esc(safeName(p))}</span><select data-u="${esc(u)}"><option value="">무작위</option>${roles.map((r) => `<option value="${r}" ${forced[u] === r ? 'selected' : ''} ${forced[u] !== r && (used[r] || 0) >= c[r] ? 'disabled' : ''}>${ROLES[r].name}</option>`).join('')}</select></label>`).join('');
+  box.onchange = (e) => { const s = e.target.closest('select'); if (!s) return; s.blur(); send('assign', [s.dataset.u, s.value || null]); };
+  $('#assignClear').onclick = () => send('clearAssign');
+}
+
+function render() {
+  if (!hs) return;
+  renderAssign();
+  $('#ph').textContent = `${hs.day && hs.phase !== 'lobby' ? hs.day + '일차 · ' : ''}${PHASE_LABEL[hs.phase]}`;
+  $('#pauseBtn').textContent = hs.paused ? '계속' : '멈춤';
+  $('#chatToggle').textContent = hs.settings.chat === false ? '채팅 켜기' : '채팅 끄기';
+  if (hs.phase === 'lobby' || !hs.order) {
+    $('#rows').innerHTML = '<tr><td colspan="6" class="muted">게임이 시작되면 학생들의 역할과 선택이 여기에 나타나요.</td></tr>';
+    $('#log').innerHTML = '';
+    $('#prog').textContent = '';
+    $('#chatLog').innerHTML = '';
+    $('#chatBad').innerHTML = '';
+    return;
+  }
+  const k = key(), kind = kindOf();
+  const alive = hs.order.filter((u) => hs.alive[u]);
+  const kindLbl = { r: '역할 확인', n: '밤 선택', v: '투표', j: '찬반' }[kind] || '이번 선택';
+  $('#actHead').textContent = kindLbl;
+  let done = 0, total = 0;
+  const rows = hs.order.map((u) => {
+    const r = hs.roles[u];
+    const ra = kind && acts[u] && acts[u][kind] && acts[u][kind].k === k ? acts[u][kind] : null;
+    const la = kind && hs.local && hs.local[u] && hs.local[u][kind] && hs.local[u][kind].k === k ? hs.local[u][kind] : null;
+    const a = ra && la ? ((la.ts || 0) > (ra.ts || 0) ? la : ra) : ra || la;
+    const eligible = kind === 'r' || (hs.alive[u] && !(kind === 'j' && u === hs.accused));
+    if (kind && eligible) { total++; if (a) done++; }
+    let cur = '<span class="wait">—</span>';
+    if (kind && eligible) {
+      if (!a) cur = '<span class="wait">기다리는 중</span>';
+      else if (kind === 'r') cur = '<span class="ok">확인 완료</span>';
+      else if (kind === 'j') cur = `<span class="ok">${a.y ? '찬성' : '반대'}</span>`;
+      else cur = `<span class="ok">${a.t === 'skip' ? '기권' : esc(nm(a.t))}</span>`;
+    }
+    let proxy = '';
+    if (kind && eligible && !hs.bots?.[u]) {
+      if (kind === 'r') proxy = `<button class="btn small" data-p="${u}" data-k="r">확인 처리</button>`;
+      else if (kind === 'j') proxy = `<select data-p="${u}" data-k="j"><option value="">선택…</option><option value="1">찬성</option><option value="0">반대</option></select>`;
+      else {
+        const opts = alive.filter((x) => kind === 'n' ? (r === 'doctor' || x !== u) : x !== u)
+          .map((x) => `<option value="${x}">${esc(nm(x))}</option>`).join('');
+        proxy = `<select data-p="${u}" data-k="${kind}"><option value="">선택…</option>${kind === 'v' ? '<option value="skip">기권</option>' : ''}${opts}</select>`;
+      }
+    }
+    return `<tr class="${hs.alive[u] ? '' : 'dead'}"><td><b>${esc(nm(u))}</b>${hs.bots?.[u] ? ' (봇)' : ''}</td><td><span class="chip ${r}">${ROLES[r].name}</span></td><td>${hs.alive[u] ? '생존' : '탈락'}</td><td>${cur}</td><td>${proxy}</td><td>${hs.bots?.[u] ? '' : chatCell(u)}</td></tr>`;
+  }).join('');
+  const tb = $('#rows');
+  // 선생님이 드롭다운을 고르는 중이면 다시 그리지 않는다
+  if (!tb.contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') tb.innerHTML = rows;
+  $('#prog').textContent = kind ? `${kindLbl} ${done}/${total}` : '';
+  tb.onclick = (e) => {
+    const m = e.target.closest('button[data-m]');
+    if (m) return send('mute', [m.dataset.m, m.dataset.on === '1']);
+    const b = e.target.closest('button[data-p]');
+    if (b) send('proxy', [b.dataset.p, 'r']);
+  };
+  tb.onchange = (e) => {
+    const s = e.target.closest('select[data-p]');
+    if (!s || !s.value) return;
+    if (s.dataset.k === 'j') send('proxy', [s.dataset.p, 'j', null, s.value === '1']);
+    else send('proxy', [s.dataset.p, s.dataset.k, s.value]);
+    s.blur();
+  };
+  $('#log').innerHTML = (hs.log || []).slice().reverse().map((l) => {
+    if (l.type === 'night') return `<div><b>${l.day}일차 밤</b> · 마피아 → ${l.kill ? esc(nm(l.kill)) : '선택 없음'} · 의사 → ${l.heal ? esc(nm(l.heal)) : '없음'} · 경찰 → ${l.inv ? esc(nm(l.inv)) : '없음'}${hs.counts?.reporter ? ` · 기자 → ${l.art ? esc(nm(l.art)) : '없음'}` : ''}<br>결과: ${l.killed ? `<b class="hl-red">${esc(nm(l.killed))} 탈락</b>` : l.kill ? '<span class="hl-green">의사가 지켜냄</span>' : '아무 일 없음'}</div>`;
+    if (l.type === 'paper') return `<div><b>${l.day}일차 신문</b> · ${l.pub ? `${esc(nm(l.by))} 기사 냄 → ${esc(nm(l.t))} 공개` : '기사 내지 않음'}</div>`;
+    if (l.type === 'vote') return `<div><b>${l.day}일차 투표</b> · ${Object.entries(l.tally || {}).sort((a, b) => b[1] - a[1]).map(([u, n]) => `${esc(nm(u))} ${n}`).join(', ') || '표 없음'} → ${l.accused ? esc(nm(l.accused)) + ' 최후 변론' : '탈락 없음'}</div>`;
+    if (l.type === 'judgment') return `<div><b>${l.day}일차 찬반</b> · ${esc(nm(l.accused))} 찬성 ${l.yes} / 반대 ${l.no} → ${l.executed ? '<b class="hl-red">탈락</b>' : '생존'}</div>`;
+    return '';
+  }).join('') || '<div class="muted">아직 기록이 없어요</div>';
+  renderChatLog();
+}
+function chatCell(u) {
+  const muted = hs.muted && hs.muted[u];
+  const n = (hs.strikes && hs.strikes[u]) || 0;
+  return muted ? '<span class="hl-red" style="font-size:13px">금지</span> <button class="btn small" data-m="' + u + '" data-on="0">풀기</button>'
+    : (n ? '<span class="muted" style="font-size:13px">경고 ' + n + '</span> ' : '') + '<button class="btn small ghost" data-m="' + u + '" data-on="1">금지</button>';
+}
+const hhmm = (ts) => { const d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function renderChatLog() {
+  const box = $('#chatLog');
+  const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.innerHTML = (hs.chat || []).map((m) => '<div><span class="tm">' + hhmm(m.ts) + '</span><span class="tag ' + m.ch + '">' + CHAT_LABEL[m.ch] + '</span><b>' + esc(nm(m.u)) + '</b> ' + esc(m.t) + '</div>').join('') || '<div class="muted">아직 글이 없어요</div>';
+  if (stick) box.scrollTop = box.scrollHeight;
+  $('#chatBad').innerHTML = (hs.chatBad || []).slice().reverse().map((m) => '<div><span class="tm">' + hhmm(m.ts) + '</span><b>' + esc(nm(m.u)) + '</b> <span class="bad">' + esc(m.t) + '</span>' + (m.why === 'info' ? ' <span class="muted">(개인정보)</span>' : '') + '</div>').join('') || '<div class="muted">없어요</div>';
+}
+function tick() {
+  if (!hs) return;
+  $('#tm').textContent = hs.endsAt && hs.phase !== 'end' ? fmtTime(hs.paused ? hs.remain : hs.endsAt - Net.now()) : '';
+}
+main();
+</script>
+</body>
+</html>

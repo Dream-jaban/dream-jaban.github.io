@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리반 마피아</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { min-height: 100vh; background: radial-gradient(ellipse at 50% -10%, #23406b, var(--bg) 65%); }
+  .home { max-width: 980px; margin: 0 auto; padding: 32px 18px 48px; display: flex; flex-direction: column; gap: 22px; }
+  .hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .badges { display: flex; gap: 10px; }
+  .badges .sp { width: 76px; animation: float 3.5s ease-in-out infinite; }
+  .badges .sp:nth-child(2) { animation-delay: .4s; } .badges .sp:nth-child(3) { animation-delay: .8s; } .badges .sp:nth-child(4) { animation-delay: 1.2s; }
+  .title-big { font-family: var(--title); font-size: clamp(44px, 8vw, 72px); color: var(--gold); text-shadow: 0 5px 0 #7a4b0c, 0 12px 28px rgba(0,0,0,.5); line-height: 1.1; }
+  .hero p { margin: 0; color: #cfdcf0; }
+  .cards-row { display: flex; justify-content: center; gap: 12px; }
+  .cards-row .sp { width: clamp(70px, 13vw, 120px); transition: transform .25s; }
+  .cards-row .sp:hover { transform: translateY(-10px) rotate(-3deg); }
+  .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .mode { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; text-align: left; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); transition: transform .15s, border-color .15s; }
+  .mode:hover { transform: translateY(-4px); border-color: var(--gold); }
+  .mode .ic { font-size: 34px; }
+  .mode b { font-family: var(--title); font-weight: 400; font-size: 24px; }
+  .mode span { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .mode.main { background: linear-gradient(160deg, rgba(243,198,91,.22), var(--panel)); border-color: rgba(243,198,91,.5); }
+  .rules { padding: 18px 22px; line-height: 1.7; }
+  .rules h2 { margin: 0 0 6px; }
+  .rules table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 6px; }
+  .rules td, .rules th { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: center; }
+  .resume { padding: 12px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="home">
+  <div class="hero">
+    <div class="badges" id="badges"></div>
+    <div class="title-big">우리반 마피아</div>
+    <p>시스템이 사회자가 되어 진행하는 교실 마피아 게임 · 학생은 태블릿으로 참여해요</p>
+  </div>
+  <div class="cards-row" id="cards"></div>
+  <div id="resume"></div>
+  <div class="modes">
+    <a class="mode main" id="mTv"><div class="ic" data-ic="tok_day"></div><b>교실 TV로 진행</b><span>선생님용. 교실 TV에 진행 화면을 띄우고 반 전체(최대 35명)가 함께 해요.</span></a>
+    <a class="mode" id="mGroup"><div class="ic" data-ic="badge_citizen"></div><b>모둠 방 만들기</b><span>5명 이상 모이면 따로 방을 만들어 해요. 방을 만든 태블릿이 사회자도 겸해요.</span></a>
+    <a class="mode" id="mJoin"><div class="ic" data-ic="av_default"></div><b>참가하기</b><span>학생용. 방 번호를 넣고 내 이름을 골라 들어가요.</span></a>
+    <a class="mode" id="mView"><div class="ic" data-ic="tok_night"></div><b>모둠 화면으로 보기</b><span>남는 기기를 모둠의 TV처럼 써요. 방 번호만 넣으면 진행 화면이 나와요.</span></a>
+  </div>
+  <div class="rules panel">
+    <h2>게임 규칙 한눈에 보기</h2>
+    <div class="rule-lines">
+      <div><b>밤</b> (40초) — 마피아는 습격, 의사는 치료, 경찰은 조사, 시민은 의심되는 친구를 골라요.</div>
+      <div><b>아침</b> — 지난 밤 결과를 발표해요. 경찰은 ‘조사 결과’ 버튼으로 결과를 봐요.</div>
+      <div><b>기자</b> — 밤에 취재하면 바로 직업을 알고, 그 밤에 기사를 낼지 정해요. 기사를 내면 아침 신문에 그 친구의 직업과 기자 이름이 함께 공개돼요.</div>
+      <div><b>채팅</b> — 낮에는 전체 채팅을 해요. 밤에는 글을 쓸 수 없고, 마피아끼리 번호·물음표·이모지 버튼으로만 신호를 보내요. 탈락한 친구는 전체 채팅을 보기만 하고 탈락자끼리 이야기해요. 나쁜 말은 보내지지 않고, 3번 쓰면 그 판 동안 채팅이 막혀요.</div>
+      <div><b>토론</b> — 24명 기준 짧게 1분 45초 · 보통 2분 30초 · 길게 3분 15초 (인원이 줄면 짧아져요)</div>
+      <div><b>투표</b> (30초) → <b>최후 변론</b> (30초) → <b>찬반 투표</b> (15초, 과반이 찬성하면 탈락)</div>
+      <div><b>승리</b> — 마피아를 모두 찾으면 <b>시민 팀</b>, 마피아 수가 시민 편 수와 같아지면 <b>마피아 팀</b></div>
+    </div>
+    <table><tr><th>인원</th><th>5명</th><th>6명</th><th>7명</th><th>8~11명</th><th>12~15명</th><th>16명 이상</th></tr>
+      <tr><td>마피아</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td></tr>
+      <tr><td>경찰</td><td>-</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td></tr>
+      <tr><td>의사</td><td>-</td><td>-</td><td>1</td><td>1</td><td>2</td><td>2</td></tr>
+      <tr><td>기자</td><td>-</td><td>-</td><td>-</td><td>-</td><td>1</td><td>1</td></tr></table>
+    <div class="muted" style="font-size:13px;margin-top:6px">기자는 반 전체(교실 TV) 게임에만 나와요. 같은 직업이 2명이면 서로 누구인지 알고 함께 한 명을 골라요. 24명 기준 한 판은 약 25~35분 걸려요.</div>
+  </div>
+  <div class="muted" style="text-align:center;font-size:13px" id="modeLbl"></div>
+</div>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/net.js"></script>
+<script src="js/common.js"></script>
+<script>
+(async () => {
+  $('#badges').innerHTML = ['badge_mafia', 'badge_police', 'badge_doctor', 'badge_citizen'].map((b) => sp(b, 'round')).join('');
+  $$('.ic[data-ic]').forEach((e) => { const n = e.dataset.ic; e.innerHTML = sp(n, n.startsWith('av') ? 'av' : 'round', 'width:56px'); });
+  $('#cards').innerHTML = ['card_mafia', 'card_police', 'card_doctor', 'card_citizen'].map((c) => sp(c, 'card')).join('');
+  await Net.init();
+  const d = Net.mode === 'demo' ? '?demo=1' : '';
+  const d2 = Net.mode === 'demo' ? '&demo=1' : '';
+  $('#mTv').href = 'tv.html' + d;
+  $('#mGroup').href = 'play.html?host=1' + d2;
+  $('#mJoin').href = 'play.html' + d;
+  $('#mView').onclick = () => { const c = prompt('모둠 방 번호 5자리를 입력하세요'); if (c && /^\d{5}$/.test(c.trim())) location.href = `tv.html?room=${c.trim()}${d2}`; };
+  $('#modeLbl').textContent = Net.mode === 'demo'
+    ? '연습 모드: Firebase 설정(config.js)이 비어 있어 같은 브라우저의 탭끼리만 연결돼요. 실제 수업 전에 설치안내.html을 따라 설정하세요.'
+    : '온라인 모드: 학생 태블릿에서 접속할 수 있어요.';
+  const prev = localStorage.getItem('mafia-host-room');
+  if (prev) {
+    const meta = await Net.get(`rooms/${prev}/meta`);
+    if (meta && meta.hostUid === Net.uid) {
+      $('#resume').innerHTML = `<div class="resume panel">진행하던 방 <b class="hl">${prev}</b>이(가) 있어요.
+        <a class="btn gold small" href="${meta.hostPlays ? `play.html?host=1${d2}` : `tv.html?room=${prev}${d2}`}">이어서 진행</a>
+        <button class="btn small ghost" id="forget">지우기</button></div>`;
+      $('#forget').onclick = async () => { await Net.remove(`rooms/${prev}`); localStorage.removeItem('mafia-host-room'); $('#resume').innerHTML = ''; };
+    }
+  }
+})();
+</script>
+</body>
+</html>

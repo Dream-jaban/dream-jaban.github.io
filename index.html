@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>꿈자반 자료실</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="초등교사 김세진(꿈자반 선생님)이 만든 수업 도구와 교실 놀이를 모아 둔 곳입니다.">
+<meta property="og:title" content="꿈자반 자료실">
+<meta property="og:description" content="초등교사 김세진이 만든 수업 도구와 교실 놀이">
+<meta property="og:image" content="https://sejin4562-svg.github.io/images/og.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="images/art/star.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#2b211a;--brown:#7a5538;--soft:#6a5544;--cream:#fdf6e4;--card:#fffcf2;--edge:#cdb193;--green:#467a5c;--yellow:#f6c95f;--orange:#ee9058}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.65 "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3,p,ul,dl,dd,figure{margin:0}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.35}
+h3{font-size:18px;line-height:1.4}
+a{color:#2f6148}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #2f6fb0;outline-offset:2px}
+.wrap{width:min(1320px,100% - 40px);margin-inline:auto}
+[hidden]{display:none!important}
+
+header{border-bottom:3px solid var(--brown);background:linear-gradient(#efdcbd 1.5px,transparent 1.5px) 0 12px/44px 44px,linear-gradient(90deg,#efdcbd 1.5px,transparent 1.5px) 12px 0/44px 44px}
+.top{position:relative;padding-top:26px}
+.sign{position:relative;width:min(760px,62%);container-type:inline-size}
+.sign img{width:100%}
+.sign h1{position:absolute;inset:30% 11% 27% 12%;display:grid;place-items:center;font-size:4.75cqw;font-weight:800;line-height:1;white-space:nowrap;color:#fdf1cd;-webkit-text-stroke:.75cqw #46382b;paint-order:stroke fill;letter-spacing:-.01em}
+.hi{position:absolute;right:0;bottom:0;display:flex;align-items:flex-start;gap:4px;pointer-events:none}
+.hi p{position:relative;margin-top:44px;padding:12px 20px;border:2.5px solid var(--brown);border-radius:50%;background:var(--card);font-weight:700;font-size:19px;white-space:nowrap}
+.hi p::after{content:"";position:absolute;right:2px;bottom:-5px;width:17px;height:17px;background:var(--card);border:solid var(--brown);border-width:0 2.5px 2.5px 0;transform:rotate(12deg) skew(28deg)}
+.hi div{width:206px;height:250px;overflow:hidden}
+.hi img{width:100%}
+.tabs{display:flex;gap:12px;align-items:flex-end;margin-top:14px;padding-right:250px}
+.tabs a{flex:0 1 200px;min-height:50px;display:grid;place-items:center;padding:6px 10px;text-align:center;border:2.5px solid var(--brown);border-bottom:0;border-radius:14px 14px 0 0;color:var(--ink);background:#f7e3bd;text-decoration:none;font-weight:700;font-size:18px;line-height:1.3}
+.tabs .t2{background:var(--yellow)}.tabs .t3{background:var(--orange)}
+.tabs a:hover{filter:brightness(1.05)}
+.tabs a[aria-current]{min-height:60px;background:var(--green);color:#fff}
+
+.page{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;padding-block:28px 64px;align-items:start}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:16px}
+.pick b{margin-right:4px}
+.pick+.pick{border-top:2px solid #e9d6b6;padding-top:16px}
+.pick button{min-height:44px;padding:4px 20px;border:2px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:500;cursor:pointer}
+.pick button[aria-pressed=true]{border-color:var(--brown);background:#fbdf9d;font-weight:700}
+#subjects button{border-radius:22px;border-color:var(--e,var(--edge));background:var(--c,var(--card))}
+#subjects button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.find{display:flex;align-items:center;gap:8px;margin-bottom:20px;border:2px solid var(--edge);border-radius:12px;background:var(--card);padding:4px 14px 4px 8px}
+.find img{width:38px}
+.find input{flex:1;min-height:46px;border:0;background:none;font:inherit;color:inherit;outline:0}
+.find:focus-within{border-color:var(--green)}
+
+.cork{border:1px solid transparent;border-image:url(images/art/corkboard.webp) 52 fill/52px stretch;padding:50px 42px 46px}
+#items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 22px}
+article{position:relative;display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:12px 16px;padding:22px 18px 18px;background:var(--card);border:2px solid var(--brown);border-radius:12px;box-shadow:3px 4px 0 #a8774466}
+.toast{position:fixed;left:50%;bottom:28px;z-index:20;max-width:min(92vw,520px);padding:13px 22px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;text-align:center;overflow-wrap:anywhere;box-shadow:0 6px 20px rgba(43,33,26,.3);opacity:0;visibility:hidden;transform:translate(-50%,10px);transition:opacity .18s,transform .18s,visibility .18s}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+article.here{outline:4px solid var(--green);outline-offset:3px}
+article::before,article::after{content:"";position:absolute;top:-13px;width:11px;height:26px;border:2px solid var(--brown);border-radius:6px;background:linear-gradient(90deg,#f4f1ec,#b9b3ab)}
+article::before{left:26px}article::after{right:26px}
+article>img{width:100%;aspect-ratio:10/7;object-fit:cover;object-position:top;border-radius:8px;border:1.5px solid var(--edge)}
+article p,article .row{grid-column:1/-1}
+article p{font-size:15px;color:#4b3c30}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags span{padding:1px 9px;border-radius:12px;background:#fbe6bd;font-size:13.5px}
+.tags span:first-child{background:#d5e4f1}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 16px;border:2px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
+.btn:hover{background:#fbeccb}
+.btn.go{background:#bcd8ae;border-color:#5f8c62}.btn.go:hover{background:#a9cb99}
+.btn.sun{background:var(--yellow);border-color:#b98422}
+.none{grid-column:1/-1;padding:30px;text-align:center;background:var(--card);border-radius:12px}
+
+aside{display:grid;gap:22px}
+.board{border:1px solid transparent;border-image:url(images/art/corkboard.webp) 52 fill/46px stretch;padding:28px 26px 30px;display:grid;gap:12px}
+.board h2{font-size:20px;text-align:center}
+.memo{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none;box-shadow:1px 3px 0 #a8774455;line-height:1.45;font-size:15px}
+.memo:hover{background:#fff}
+.memo img{width:38px;flex:none}
+.memo b{display:block}
+#news{display:grid;gap:12px}
+.who{padding:18px;border:2.5px solid var(--edge);border-radius:14px;background:var(--card);box-shadow:3px 4px 0 #e6cfa9}
+.who div:first-child{display:flex;gap:14px;align-items:center;padding-bottom:14px;margin-bottom:14px;border-bottom:2px solid #e9d6b6}
+.face{flex:none;width:84px;height:84px;border-radius:50%;background:#f8e2b8 url(images/art/teacher.webp) 50% 5px/88px auto no-repeat}
+.who b{font-size:19px}
+
+.sheet{border:2.5px solid var(--brown);border-radius:14px;background:var(--card);padding:clamp(20px,3vw,40px);box-shadow:4px 5px 0 #e6cfa9}
+.sheet>p{margin-top:12px;max-width:44em}
+.sheet>.row{margin-top:20px;align-items:center;gap:8px 16px}
+.hero{margin-top:24px;border:2px solid var(--edge);border-radius:12px}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-block:18px 30px}
+.shots img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border:2px solid var(--edge);border-radius:10px}
+figcaption{margin-top:6px;font-size:14px;color:var(--soft)}
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.why div{padding:16px 18px;border-radius:10px;background:#fbecc9}
+.why dt{font-weight:700;font-size:17px}
+.credit{font-size:14px;color:var(--soft)}
+
+.paper{border:1px solid transparent;border-image:url(images/art/paper.webp) 92 fill/92px stretch;padding:64px 60px 60px 112px;display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px 36px;align-items:end}
+.paper>div{line-height:42px;background:repeating-linear-gradient(transparent 0 40px,#c9d8d4 40px 42px)}.paper h2{line-height:42px;font-size:27px}
+.paper ul{list-style:none;padding:0;margin-top:42px}
+.paper li{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:12px;font-weight:500}
+.paper li span{color:#b4552a;font-weight:800}
+
+
+footer{border-top:3px solid var(--brown);background:var(--green);color:#fdf6e4;padding-block:20px;text-align:center}
+footer a{color:inherit}
+@media(max-width:1080px){.page{grid-template-columns:minmax(0,1fr)}aside{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:860px){
+ .hi p{display:none}.hi div{width:150px;height:180px}
+ .sign{width:calc(100% - 160px);margin-block:20px}
+ .tabs{padding-right:0;gap:6px}.tabs a{flex:1 1 0;font-size:15px;padding:6px 4px;background-clip:padding-box}
+ .hi{bottom:62px}
+}
+@media(max-width:680px){
+ .wrap{width:min(1320px,100% - 28px)}
+ .sign{width:100%;margin-block:0}
+ .hi{position:static;justify-content:center;gap:10px;margin-top:6px}
+ .hi p{display:block;margin-top:34px;font-size:17px}.hi div{height:132px;width:120px}
+ .tabs{margin-top:0}.tabs a{font-size:14px;border-radius:10px 10px 0 0}
+ #items,aside,.shots,.why{grid-template-columns:minmax(0,1fr)}
+ .cork{border-image-width:34px;padding:42px 24px 34px;margin-inline:-6px}
+ .paper{grid-template-columns:minmax(0,1fr);border-image-width:60px;padding:50px 26px 44px 66px}
+ .paper img{width:150px;margin:auto}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="sign"><img src="images/art/chalkboard.webp" width="1166" height="251" alt=""><h1>꿈자반 쌤의 수업 &amp; 교실 놀이 자료실</h1></div>
+    <div class="hi"><p>어서오세요!</p><div><img src="images/art/teacher.webp" width="640" height="1251" alt="노트북을 들고 손을 흔드는 꿈자반 선생님 캐릭터"></div></div>
+    <nav class="tabs" id="tabs" aria-label="자료실">
+      <a href="#class">수업 자료실</a>
+      <a class="t2" href="#manage">학급 운영 자료실</a>
+      <a class="t3" href="#play">교실 놀이 자료실</a>
+      <a href="#me">선생님 소개</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap page">
+<main>
+  <section id="listView">
+    <div class="pick" id="grades" role="group" aria-label="학년"></div>
+    <div class="pick" id="subjects" role="group" aria-label="과목"></div>
+    <label class="find"><img src="images/art/glass.webp" alt=""><input id="q" type="search" placeholder="필요한 수업 자료나 놀이를 검색해 보세요" aria-label="자료 검색"></label>
+    <div class="cork"><div id="items" aria-live="polite"></div></div>
+    <noscript>자료 목록을 보려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
+  </section>
+
+  <section class="sheet" id="serverView" hidden>
+    <p style="margin:0 0 8px"><a href="#play">교실 놀이 자료실로 돌아가기</a></p>
+    <h2>교실게임서버: 게임 일곱 개를 주소 하나로</h2>
+    <p>선생님 노트북에서 프로그램을 켜면, 같은 와이파이에 있는 학생들이 브라우저로 들어와 함께 게임을 합니다. 학생 기기에는 아무것도 설치하지 않습니다.</p>
+    <p>오목, 그림 라이어, 모리스, 인디언 포커, 전략 윷놀이, 히말라야 원정대, 체스가 들어 있습니다.</p>
+    <div class="row"><a class="btn go" href="https://github.com/sejin4562-svg/classroom-games/releases/latest/download/classgames-server.zip">내려받기</a><span>Windows용, 4MB. 압축을 풀고 교실게임서버.exe를 여세요.</span></div>
+    <img class="hero" src="images/server-lobby.jpg" width="1920" height="1290" alt="교실게임서버의 첫 화면. 게임 카드가 놓여 있다.">
+    <div class="shots">
+      <figure><img src="images/game-chess.jpg" width="1920" height="1200" loading="lazy" alt="체스를 두는 화면"><figcaption>체스. 컴퓨터와 둘 수도 있습니다.</figcaption></figure>
+      <figure><img src="images/game-himalaya.jpg" width="1920" height="1200" loading="lazy" alt="히말라야 원정대에서 세 명이 겨루는 화면"><figcaption>히말라야 원정대. 더 오를지 멈출지 정합니다.</figcaption></figure>
+      <figure><img src="images/server-roster.jpg" width="1920" height="1200" loading="lazy" alt="선생님이 학생 명단을 올리는 화면"><figcaption>명단은 엑셀에서 붙여 넣으면 됩니다.</figcaption></figure>
+    </div>
+    <dl class="why">
+      <div><dt>그날 할 게임만 엽니다</dt><dd>게임마다 여닫는 스위치가 있습니다. 닫아도 하던 판은 끝까지 할 수 있습니다.</dd></div>
+      <div><dt>여러 친구와 하게 됩니다</dt><dd>둘이 하는 게임은 같은 친구와 하루 5판까지만 경험치를 줍니다. 선생님과 일대일로 둔 판은 기록하지 않습니다.</dd></div>
+      <div><dt>한 게임이 멈춰도 나머지는 돌아갑니다</dt><dd>게임을 따로따로 실행하고, 멈춘 게임은 서버가 다시 켭니다. 쌓인 기록은 그대로 남습니다.</dd></div>
+      <div><dt>학년이 끝나면 카드로 남습니다</dt><dd>한 해 동안의 레벨과 업적, 게임별 기록을 학생마다 카드 한 장으로 뽑아 나눠 줄 수 있습니다.</dd></div>
+    </dl>
+    <p class="credit">화면 속 학생 이름은 모두 지어낸 것입니다. 히말라야 원정대는 보드게임 ‘캔트 스톱(Can’t Stop)’, 전략 윷놀이와 인디언 포커는 tvN 방송 ‘더 지니어스’에 나온 게임의 규칙을 바탕으로 만들었습니다. 체스 기물 그림: Colin M.L. Burnett (CC BY-SA 3.0)</p>
+  </section>
+
+  <section class="paper" id="meView" hidden>
+    <div>
+      <h2>김세진, 꿈자반 선생님</h2>
+      <p>초등학교에서 아이들을 가르치며, 수업과 학급 운영에 필요한 프로그램을 직접 만들어 씁니다. 우리 반에 필요해서 만든 것들을 다른 선생님도 쓰실 수 있게 모았습니다.</p>
+      <ul id="career"></ul>
+    </div>
+    <img src="images/art/teacher.webp" width="640" height="1251" alt="">
+  </section>
+</main>
+
+<aside>
+  <div class="board">
+    <h2>알림판</h2>
+    <a class="memo" href="#server"><img src="images/art/star.webp" alt=""><span><b>대표 자료</b>교실게임서버, 게임 일곱 개</span></a>
+    <div id="news"></div>
+  </div>
+  <div class="who">
+    <div><span class="face"></span><span><b>김세진</b><br>꿈자반 선생님, 초등교사</span></div>
+    <div class="row"><a class="btn sun" href="#me">선생님 소개</a><a class="btn" href="https://github.com/sejin4562-svg">GitHub</a></div>
+  </div>
+</aside>
+</div>
+<footer>꿈자반 자료실 · 김세진 · <a href="admin.html" rel="nofollow">관리</a></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="materials.js"></script>
+<script>
+{
+  const { 자료목록, 이력 } = 꿈자반;
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const 방 = { class: "수업", manage: "학급 운영", play: "교실 놀이" };
+  const 색 = { 국어: ["#f9c4b8", "#d9705f"], 수학: ["#c3dbf0", "#6d9cc9"], 사회: ["#cfe3b8", "#8db36a"], 과학: ["#fbe3a0", "#d6aa3c"], 도덕: ["#ddcdf0", "#a487c9"], 실과: ["#c9e6df", "#74b3a5"], 음악: ["#f8cfdd", "#d983a3"], 미술: ["#fbd2b2", "#e59358"], 체육: ["#c3dbf0", "#6d9cc9"], 창체: ["#f7dcab", "#d0a04f"] };
+  let 지금 = "class", 학년 = "전체 학년", 과목 = "전체 과목";
+
+  // 카드 단추: 초록(바로 쓰기), 설명, 공유 순서. 체험하기는 아랫줄
+  const 바로 = ["열기", "우리반 개설", "내려받기"], 순서 = (l) => (바로.includes(l.글) ? 0 : 1);
+  let 꺼짐;
+  const toast = (글, 초 = 2.4) => { const t = $("toast"); t.textContent = 글; t.classList.add("on"); clearTimeout(꺼짐); 꺼짐 = setTimeout(() => t.classList.remove("on"), 초 * 1000); };
+  const share = async (m) => {
+    // 바로 열리는 자료는 그 주소를, 나머지는 게시글 주소를 나눔
+    const 열기 = m.링크.find((l) => l.글 === "열기");
+    const url = new URL(열기 ? 열기.주소 : "./#post-" + encodeURIComponent(m.제목), location.href).href;
+    try { await navigator.clipboard.writeText(url); toast(`‘${m.제목}’ 주소를 복사했어요`); }
+    catch { toast("복사하지 못했어요. 이 주소를 직접 복사해 주세요. " + url, 10); }
+  };
+  const card = (m) => {
+    const s = make("button", { type: "button", className: "btn", textContent: "공유" });
+    s.onclick = () => share(m);
+    const link = (l) => {
+      const a = make("a", { className: 바로.includes(l.글) ? "btn go" : "btn", href: l.주소, textContent: l.글 });
+      // 웹 자료도 ‘내려받기’이면 열지 않고 파일로 받음
+      if (l.글 === "내려받기" && /^apps\/[^/]+\.html?$/.test(l.주소)) a.download = m.제목 + ".html";
+      return a;
+    };
+    const 체험 = m.링크.filter((l) => l.글 === "체험하기"), 위 = m.링크.filter((l) => l.글 !== "체험하기").sort((a, b) => 순서(a) - 순서(b));
+    const tags = [m.과목 || m.자료실, m.학년 === "전체" ? "" : m.학년, ...m.태그].filter(Boolean);
+    return make("article", {},
+      make("img", { src: "images/" + m.그림, alt: m.제목 + " 화면", width: 800, height: 560 }),
+      make("div", {}, make("h3", { textContent: m.제목 }), make("div", { className: "tags" }, ...tags.map((t) => make("span", { textContent: "#" + t.replaceAll(" ", "") })))),
+      make("p", { textContent: m.설명 }),
+      make("div", { className: "row" }, ...위.map(link), s),
+      ...(체험.length ? [make("div", { className: "row" }, ...체험.map(link))] : []));
+  };
+  const list = () => {
+    const 말 = $("q").value.trim().toLowerCase();
+    // 검색할 때는 자료실을 가리지 않고 모두 찾음
+    const 여기 = 자료목록.filter((m) => 말 || m.자료실 === 방[지금]);
+    const pills = (id, all, key, now, set) => {
+      const names = [...new Set(여기.map((m) => m[key]).filter((v) => v && v !== "전체"))]; if (key === "학년") names.sort();
+      $(id).hidden = !names.length || !!말;
+      $(id).replaceChildren(...[all, ...names].map((n) => {
+        const b = make("button", { type: "button", textContent: n, onclick: () => { set(n); list(); } });
+        b.setAttribute("aria-pressed", n === now);
+        if (색[n]) { b.style.setProperty("--c", 색[n][0]); b.style.setProperty("--e", 색[n][1]); }
+        return b;
+      }));
+    };
+    pills("grades", "전체 학년", "학년", 학년, (v) => (학년 = v));
+    pills("subjects", "전체 과목", "과목", 과목, (v) => (과목 = v));
+    const 결과 = 여기.filter((m) => 말
+      ? 말.split(/\s+/).every((w) => [m.제목, m.설명, m.자료실, m.학년, m.과목, ...m.태그].join(" ").toLowerCase().includes(w))
+      : (학년 === "전체 학년" || m.학년 === 학년) && (과목 === "전체 과목" || m.과목 === 과목));
+    $("items").replaceChildren(...(결과.length ? 결과.map(card) : [make("div", { className: "none", textContent: "조건에 맞는 자료가 아직 없어요." })]));
+  };
+  const go = () => {
+    let h = location.hash.slice(1), 글 = null;
+    if (h.startsWith("post-")) {
+      try { 글 = 자료목록.find((m) => m.제목 === decodeURIComponent(h.slice(5))); } catch {}
+      h = 글 ? Object.keys(방).find((k) => 방[k] === 글.자료실) : "class";
+    }
+    지금 = 방[h] || h === "server" || h === "me" ? h : "class";
+    학년 = "전체 학년"; 과목 = "전체 과목"; $("q").value = "";
+    for (const a of $("tabs").children) a.hash === "#" + (지금 === "server" ? "play" : 지금) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    $("listView").hidden = !방[지금]; $("serverView").hidden = 지금 !== "server"; $("meView").hidden = 지금 !== "me";
+    if (방[지금]) list();
+    scrollTo(0, 0);
+    if (글) { const a = [...$("items").children].find((e) => e.querySelector("h3")?.textContent === 글.제목); a.classList.add("here"); a.scrollIntoView({ block: "center" }); }
+  };
+  $("career").replaceChildren(...이력.map(([때, 일]) => make("li", {}, make("span", { textContent: 때 }), make("div", { textContent: 일 }))));
+  // 알림판에는 가장 최근에 올린 자료 두 개를 보여 줌
+  const 주소 = (m) => "#" + Object.keys(방).find((k) => 방[k] === m.자료실);
+  $("news").replaceChildren(...자료목록.filter((m) => m.올린날).sort((a, b) => b.올린날.localeCompare(a.올린날)).slice(0, 2).map((m) =>
+    make("a", { className: "memo", href: 주소(m) }, make("img", { src: "images/art/megaphone.webp", alt: "" }), make("span", {}, make("b", { textContent: "새로 올린 자료" }), m.제목))));
+  $("q").oninput = list;
+  addEventListener("hashchange", go);
+  go();
+}
+</script>
+</body>
+</html>

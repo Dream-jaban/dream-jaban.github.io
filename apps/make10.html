@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10 만들기 카드 게임</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: linear-gradient(160deg, #fff6d9 0%, #ffe0ec 100%);
+    color: #333;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    user-select: none;
+  }
+  h1 { margin: 8px 0 4px; font-size: clamp(24px, 5vw, 38px); color: #ff6b6b; text-shadow: 2px 2px 0 #fff; }
+  .rule { margin: 0 0 12px; font-size: clamp(14px, 2.5vw, 18px); color: #555; text-align: center; }
+  .rule b { color: #ff6b6b; }
+
+  .bar {
+    display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center;
+    margin-bottom: 14px;
+  }
+  .stat {
+    background: #fff; border-radius: 14px; padding: 8px 16px;
+    box-shadow: 0 3px 0 rgba(0,0,0,.08);
+    font-size: clamp(15px, 2.5vw, 20px); font-weight: bold;
+  }
+  .stat span { color: #4d96ff; font-variant-numeric: tabular-nums; }
+  button.start {
+    border: none; border-radius: 14px; padding: 10px 22px;
+    font-size: clamp(16px, 2.8vw, 22px); font-weight: bold; font-family: inherit;
+    background: #6bcb77; color: #fff; cursor: pointer;
+    box-shadow: 0 4px 0 #4a9e55;
+  }
+  button.start:active { transform: translateY(3px); box-shadow: 0 1px 0 #4a9e55; }
+  button.start:disabled { background: #bbb; box-shadow: 0 4px 0 #999; cursor: default; }
+
+  .message {
+    min-height: 32px; font-size: clamp(16px, 3vw, 24px); font-weight: bold;
+    color: #ff922b; margin-bottom: 10px; text-align: center;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: clamp(6px, 1.4vw, 12px);
+    width: min(96vw, 720px, calc((100vh - 210px) * 0.88));
+    min-width: 300px;
+  }
+  .card {
+    aspect-ratio: 3 / 4;
+    perspective: 600px;
+    cursor: pointer;
+  }
+  .card.gone { visibility: hidden; }
+  .inner {
+    position: relative; width: 100%; height: 100%;
+    transition: transform .35s;
+    transform-style: preserve-3d;
+  }
+  .card.open .inner { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0;
+    border-radius: 12px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 0 rgba(0,0,0,.12);
+  }
+  .back {
+    background: #4d96ff;
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.18) 0 8px, transparent 8px 16px);
+    border: 4px solid #fff;
+    color: #fff; font-size: clamp(20px, 4vw, 34px);
+  }
+  .front {
+    background: #fff; border: 4px solid #ffd93d;
+    transform: rotateY(180deg);
+    font-size: clamp(30px, 7vw, 60px); font-weight: 900;
+  }
+  .card.matched .front { border-color: #6bcb77; background: #eaffea; }
+  .card.wrong .front { border-color: #ff6b6b; background: #fff0f0; }
+  .card.fade { animation: pop .45s forwards; }
+  @keyframes pop {
+    0% { transform: scale(1); opacity: 1; }
+    40% { transform: scale(1.12); opacity: 1; }
+    100% { transform: scale(0.3); opacity: 0; }
+  }
+
+  /* 숫자별 색 */
+  .n1{color:#e64980}.n2{color:#f76707}.n3{color:#f59f00}.n4{color:#37b24d}.n5{color:#1098ad}
+  .n6{color:#1c7ed6}.n7{color:#7048e8}.n8{color:#ae3ec9}.n9{color:#d6336c}
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .popup {
+    background: #fff; border-radius: 24px; padding: 28px 32px; text-align: center;
+    max-width: 420px; width: 100%;
+    box-shadow: 0 8px 0 rgba(0,0,0,.15);
+    animation: up .4s;
+  }
+  @keyframes up { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .popup h2 { margin: 0 0 10px; font-size: 34px; color: #ff6b6b; }
+  .popup .big { font-size: 28px; font-weight: bold; margin: 8px 0; }
+  .popup .big span { color: #4d96ff; }
+  .popup .record { font-size: 20px; color: #555; margin-bottom: 18px; }
+  .popup .newrec { color: #ff922b; font-weight: bold; font-size: 22px; margin-bottom: 8px; }
+  .reset { margin-top: 18px; background: none; border: none; color: #999; font-size: 13px; cursor: pointer; text-decoration: underline; font-family: inherit; }
+</style>
+</head>
+<body>
+  <h1>🃏 10 만들기 카드 게임</h1>
+  <p class="rule">두 카드의 합이 <b>10</b>이 되도록 짝을 찾아 보세요!</p>
+
+  <div class="bar">
+    <div class="stat">⏱ 시간 <span id="time">0.0</span>초</div>
+    <div class="stat">🏆 최고 기록 <span id="best">-</span></div>
+    <div class="stat">🃏 남은 카드 <span id="left">30</span></div>
+    <button class="start" id="startBtn">게임 시작</button>
+  </div>
+
+  <div class="message" id="message">‘게임 시작’을 누르면 5초 동안 카드를 보여줘요. 잘 기억하세요!</div>
+
+  <div class="board" id="board"></div>
+
+  <div class="overlay" id="overlay">
+    <div class="popup">
+      <h2>🎉 성공! 🎉</h2>
+      <div class="newrec" id="newRecord" hidden>✨ 새로운 최고 기록! ✨</div>
+      <div class="big">걸린 시간: <span id="finalTime"></span>초</div>
+      <div class="record">최고 기록: <span id="finalBest"></span>초</div>
+      <button class="start" id="againBtn">다시 하기</button>
+    </div>
+  </div>
+
+  <button class="reset" id="resetBtn">최고 기록 지우기</button>
+
+<script>
+  const TOTAL = 30;
+  const PREVIEW_SECONDS = 5;
+  const BEST_KEY = 'make10-best-time';
+
+  const board = document.getElementById('board');
+  const timeEl = document.getElementById('time');
+  const bestEl = document.getElementById('best');
+  const leftEl = document.getElementById('left');
+  const msgEl = document.getElementById('message');
+  const startBtn = document.getElementById('startBtn');
+  const overlay = document.getElementById('overlay');
+
+  let cards = [];        // { value, el, gone }
+  let opened = [];       // 현재 앞면인 카드 (최대 2장)
+  let playing = false;   // 카드를 클릭할 수 있는 상태인지
+  let checking = false;  // 두 장 비교 중인지
+  let startTime = 0;
+  let timerId = null;
+  let previewTimers = [];
+  let remaining = TOTAL;
+
+  function getBest() {
+    const v = parseFloat(localStorage.getItem(BEST_KEY));
+    return isNaN(v) ? null : v;
+  }
+  function showBest() {
+    const b = getBest();
+    bestEl.textContent = b === null ? '-' : b.toFixed(1) + '초';
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // 합이 10이 되는 짝 15쌍을 만들어 섞는다 (1~9)
+  function makeDeck() {
+    const values = [];
+    for (let i = 0; i < TOTAL / 2; i++) {
+      const a = 1 + Math.floor(Math.random() * 9);
+      values.push(a, 10 - a);
+    }
+    return shuffle(values);
+  }
+
+  function buildBoard() {
+    board.innerHTML = '';
+    cards = makeDeck().map((value, i) => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `
+        <div class="inner">
+          <div class="face back">?</div>
+          <div class="face front n${value}">${value}</div>
+        </div>`;
+      const card = { value, el, gone: false };
+      el.addEventListener('click', () => onCardClick(card));
+      board.appendChild(el);
+      return card;
+    });
+  }
+
+  function startGame() {
+    clearInterval(timerId);
+    previewTimers.forEach(clearTimeout);
+    previewTimers = [];
+    overlay.classList.remove('show');
+    opened = [];
+    playing = false;
+    checking = false;
+    remaining = TOTAL;
+    leftEl.textContent = remaining;
+    timeEl.textContent = '0.0';
+    startBtn.disabled = true;
+    startBtn.textContent = '기억하는 중...';
+
+    buildBoard();
+    // 잠깐 뒤에 모든 카드를 앞면으로 (뒤집히는 모습이 보이도록)
+    previewTimers.push(setTimeout(() => cards.forEach(c => c.el.classList.add('open')), 100));
+
+    let count = PREVIEW_SECONDS;
+    msgEl.textContent = `👀 잘 기억하세요! ${count}`;
+    for (let s = 1; s <= PREVIEW_SECONDS; s++) {
+      previewTimers.push(setTimeout(() => {
+        count = PREVIEW_SECONDS - s;
+        if (count > 0) {
+          msgEl.textContent = `👀 잘 기억하세요! ${count}`;
+        } else {
+          cards.forEach(c => c.el.classList.remove('open'));
+          beginPlay();
+        }
+      }, s * 1000 + 100));
+    }
+  }
+
+  function beginPlay() {
+    playing = true;
+    msgEl.textContent = '시작! 합이 10이 되는 두 장을 찾아요 🔍';
+    startBtn.disabled = false;
+    startBtn.textContent = '처음부터 다시';
+    startTime = performance.now();
+    timerId = setInterval(() => {
+      timeEl.textContent = ((performance.now() - startTime) / 1000).toFixed(1);
+    }, 100);
+  }
+
+  function onCardClick(card) {
+    if (!playing || checking || card.gone) return;
+    if (opened.includes(card)) return;
+    if (opened.length >= 2) return;
+
+    card.el.classList.add('open');
+    opened.push(card);
+
+    if (opened.length === 2) {
+      checking = true;
+      const [a, b] = opened;
+      if (a.value + b.value === 10) {
+        msgEl.textContent = `⭕ ${a.value} + ${b.value} = 10 정답!`;
+        setTimeout(() => {
+          a.el.classList.add('matched');
+          b.el.classList.add('matched');
+        }, 350);
+        setTimeout(() => {
+          a.el.classList.add('fade');
+          b.el.classList.add('fade');
+        }, 700);
+        setTimeout(() => {
+          [a, b].forEach(c => { c.gone = true; c.el.classList.add('gone'); });
+          remaining -= 2;
+          leftEl.textContent = remaining;
+          opened = [];
+          checking = false;
+          if (remaining === 0) finish();
+        }, 1150);
+      } else {
+        msgEl.textContent = `❌ ${a.value} + ${b.value} = ${a.value + b.value}, 다시 찾아봐요!`;
+        setTimeout(() => {
+          a.el.classList.add('wrong');
+          b.el.classList.add('wrong');
+        }, 350);
+        setTimeout(() => {
+          [a, b].forEach(c => c.el.classList.remove('open', 'wrong'));
+          opened = [];
+          checking = false;
+        }, 1100);
+      }
+    }
+  }
+
+  function finish() {
+    playing = false;
+    clearInterval(timerId);
+    const elapsed = Math.round((performance.now() - startTime) / 100) / 10;
+    timeEl.textContent = elapsed.toFixed(1);
+
+    const best = getBest();
+    const isNew = best === null || elapsed < best;
+    if (isNew) localStorage.setItem(BEST_KEY, elapsed);
+    showBest();
+
+    document.getElementById('finalTime').textContent = elapsed.toFixed(1);
+    document.getElementById('finalBest').textContent = getBest().toFixed(1);
+    document.getElementById('newRecord').hidden = !isNew;
+    msgEl.textContent = '🎉 모든 카드를 없앴어요!';
+    startBtn.textContent = '게임 시작';
+    overlay.classList.add('show');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  document.getElementById('againBtn').addEventListener('click', startGame);
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (confirm('최고 기록을 지울까요?')) {
+      localStorage.removeItem(BEST_KEY);
+      showBest();
+    }
+  });
+
+  showBest();
+  buildBoard();
+</script>
+</body>
+</html>
