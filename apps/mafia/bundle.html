@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리반 마피아 · 모둠 지켜보기</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { background: #0f1a2b; padding: 16px; }
+  .wrap { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px 20px; }
+  .head .code { font-family: var(--title); font-size: 56px; color: var(--gold); letter-spacing: 8px; line-height: 1; }
+  .head .txt { flex: 1; min-width: 240px; line-height: 1.6; }
+  .head .txt h1 { margin: 0 0 4px; font-size: 26px; }
+  .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .room { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .room .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .room .no { font-family: var(--title); font-size: 26px; color: var(--gold); letter-spacing: 2px; }
+  .room .ph { font-weight: 800; }
+  .room .line { font-size: 14px; color: #cfdcf0; }
+  .room .bad { color: #ff9c95; font-weight: 800; }
+  .room.closed { opacity: .55; }
+  .room .btn { margin-top: 6px; }
+  .empty { padding: 26px; text-align: center; line-height: 1.7; }
+  .err { padding: 14px 18px; border-radius: 12px; background: rgba(224,82,74,.15); border: 1px solid rgba(224,82,74,.4); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="head panel">
+    <div><div class="muted" style="font-size:13px">모둠 묶음 번호</div><div class="code" id="code">····</div></div>
+    <div class="txt">
+      <h1>모둠 지켜보기</h1>
+      <div>학생이 <b>모둠 방 만들기</b>에서 이 번호를 넣으면 아래에 그 방이 나타나요.<br>
+      <span class="muted" style="font-size:14px">번호는 12시간 동안 쓸 수 있어요. 방을 누르면 역할, 채팅, 막은 글을 볼 수 있으니 학생들에게 보이지 않게 해 주세요.</span></div>
+    </div>
+    <button class="btn small ghost" id="renew">새 번호 만들기</button>
+  </div>
+  <div class="rooms" id="rooms"></div>
+</div>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/net.js"></script>
+<script src="js/common.js"></script>
+<script>
+let bundle = null, listUnsub = null;
+const rooms = {}; // code -> { at, meta, hs, players, denied, unsubs }
+const dq = () => (Net.mode === 'demo' ? '&demo=1' : '');
+
+async function main() {
+  await Net.init();
+  if (Net.mode === 'demo') document.body.insertAdjacentHTML('beforeend', '<div class="demo-banner">연습 모드</div>');
+  try {
+    const prev = localStorage.getItem('mafia-bundle');
+    const d = prev ? await Net.get(`bundles/${prev}`).catch(() => null) : null;
+    bundle = d && d.uid === Net.uid && Net.now() - d.createdAt < ROOM_TTL ? prev : await makeBundle();
+  } catch (e) {
+    console.error(e);
+    $('#wrap').innerHTML = '<div class="err"><b>모둠 묶음을 만들 수 없어요.</b><br>Firebase의 데이터베이스 규칙을 새 규칙으로 바꿔 붙여 넣어야 해요. 설치 안내의 데이터베이스 규칙 단계를 다시 따라 해 주세요.</div>';
+    return;
+  }
+  show();
+  $('#renew').onclick = async () => {
+    if (!confirm('새 번호를 만들까요? 지금 번호로 들어온 방은 이 목록에서 사라져요.')) return;
+    const old = bundle;
+    bundle = await makeBundle();
+    await Net.remove(`bundles/${old}`).catch(() => {});
+    show();
+  };
+}
+
+// 4자리 번호를 만든다. 다른 선생님이 쓰는 번호면 규칙이 막으니 다른 번호로 다시 시도한다
+async function makeBundle() {
+  let last;
+  for (let i = 0; i < 12; i++) {
+    const b = String(1000 + Math.floor(Math.random() * 9000));
+    if (Net.mode === 'demo' && (await Net.get(`bundles/${b}`))) continue;
+    const now = Net.now();
+    try {
+      await Net.set(`bundles/${b}`, { uid: Net.uid, createdAt: now, live: now });
+      localStorage.setItem('mafia-bundle', b);
+      return b;
+    } catch (e) { last = e; }
+  }
+  throw last || new Error('bundle');
+}
+
+function show() {
+  $('#code').textContent = bundle;
+  for (const c of Object.keys(rooms)) drop(c);
+  if (listUnsub) listUnsub();
+  listUnsub = Net.on(`bundles/${bundle}/rooms`, (v) => {
+    v = v || {};
+    for (const c of Object.keys(rooms)) if (!(c in v)) drop(c);
+    for (const [c, at] of Object.entries(v)) if (!rooms[c]) watch(c, at);
+    render();
+  });
+}
+
+function watch(c, at) {
+  const r = (rooms[c] = { at, meta: undefined, hs: null, players: {}, denied: false, unsubs: [] });
+  // 방이 지워지면 meta가 비고, 규칙상 hs도 읽을 수 없게 된다 → 닫힘
+  const meta = () => Net.get(`rooms/${c}/meta`).then((m) => { r.meta = m; render(); }).catch(() => {});
+  meta();
+  r.unsubs.push(Net.on(`rooms/${c}/hs`, (v) => { r.hs = v; if (!v) meta(); render(); }, () => { Net.get(`rooms/${c}/meta`).then((m) => { r.meta = m; r.denied = !!m; render(); }).catch(() => {}); }));
+  r.unsubs.push(Net.on(`rooms/${c}/players`, (v) => { r.players = v || {}; render(); }));
+}
+function drop(c) {
+  if (!rooms[c]) return;
+  rooms[c].unsubs.forEach((u) => u());
+  delete rooms[c];
+}
+
+function render() {
+  const list = Object.entries(rooms).sort((a, b) => a[1].at - b[1].at);
+  if (!list.length) {
+    put(`<div class="panel empty" style="grid-column:1/-1">아직 들어온 모둠 방이 없어요.<br><span class="muted">학생에게 묶음 번호 <b class="hl">${esc(bundle)}</b>을(를) 알려 주세요.</span></div>`);
+    return;
+  }
+  put(list.map(([c, r], i) => {
+    const hs = r.hs;
+    const closed = !hs && !r.denied && r.meta === null;
+    const host = r.meta && r.players[r.meta.hostUid] ? safeName(r.players[r.meta.hostUid]) : '';
+    const n = Object.values(r.players).filter((p) => p && p.name).length;
+    let ph = '불러오는 중', people = '', chat = '';
+    if (r.denied) ph = '볼 수 없음';
+    else if (closed) ph = '닫힘';
+    else if (hs) {
+      ph = `${hs.day && hs.phase !== 'lobby' ? hs.day + '일차 · ' : ''}${PHASE_LABEL[hs.phase] || ''}`;
+      people = hs.order && hs.phase !== 'lobby' ? `생존 ${hs.order.filter((u) => hs.alive && hs.alive[u]).length} / ${hs.order.length}명` : `${n}명 모임`;
+      const bad = (hs.chatBad || []).length;
+      chat = `채팅 ${(hs.chat || []).length}개 · ${bad ? `<span class="bad">막은 글 ${bad}개</span>` : '막은 글 없음'}${hs.muted && Object.keys(hs.muted).length ? ` · <span class="bad">채팅 금지 ${Object.keys(hs.muted).length}명</span>` : ''}`;
+    }
+    return `<div class="room panel ${closed ? 'closed' : ''}">
+      <div class="top"><span class="no">${i + 1}모둠 · ${esc(c)}</span><span class="ph">${esc(ph)}</span></div>
+      ${host ? `<div class="line">방장 ${esc(host)}</div>` : ''}
+      ${people ? `<div class="line">${people}</div>` : ''}
+      ${chat ? `<div class="line">${chat}</div>` : ''}
+      ${r.denied ? '<div class="line muted">데이터베이스 규칙을 새로 붙여 넣어야 볼 수 있어요.</div>' : ''}
+      ${closed ? `<button class="btn small ghost" data-x="${esc(c)}">목록에서 빼기</button>` : `<button class="btn small gold" data-o="${esc(c)}">자세히 보기</button>`}
+    </div>`;
+  }).join(''));
+}
+// 내용이 바뀔 때만 다시 그린다 (누르는 중에 버튼이 바뀌지 않게)
+function put(h) { const el = $('#rooms'); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } }
+
+$('#rooms').onclick = (e) => {
+  const o = e.target.closest('[data-o]');
+  if (o) window.open(`teacher.html?room=${o.dataset.o}${dq()}`, 'mafia-group-' + o.dataset.o, 'width=1100,height=820');
+  const x = e.target.closest('[data-x]');
+  if (x) Net.remove(`bundles/${bundle}/rooms/${x.dataset.x}`).catch(() => {});
+};
+main();
+</script>
+</body>
+</html>

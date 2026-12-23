@@ -16,7 +16,7 @@ class Engine {
   }
 
   // ---------- 생성 / 이어하기 ----------
-  static async create({ hostPlays = false } = {}) {
+  static async create({ hostPlays = false, bundle = null } = {}) {
     await Engine.cleanupOld();
     let code = randCode();
     for (let i = 0; i < 8; i++) {
@@ -24,8 +24,10 @@ class Engine {
       code = randCode();
     }
     const createdAt = Net.now();
-    await Net.set(`rooms/${code}/meta`, { hostUid: Net.uid, createdAt, hostPlays });
+    await Net.set(`rooms/${code}/meta`, { hostUid: Net.uid, createdAt, hostPlays, ...(bundle ? { bundle } : {}) });
     await Net.set(`roomTimes/${code}`, createdAt).catch((e) => console.warn('roomTimes', e));
+    // 선생님의 모둠 묶음에 이 방을 알린다 (선생님 화면의 모둠 방 목록)
+    if (bundle) await Net.set(`bundles/${bundle}/rooms/${code}`, createdAt).catch((e) => console.warn('bundle', e));
     const mine = JSON.parse(localStorage.getItem('mafia-my-rooms') || '{}');
     mine[code] = createdAt;
     localStorage.setItem('mafia-my-rooms', JSON.stringify(mine));
@@ -60,6 +62,25 @@ class Engine {
     if (window.BroadcastChannel) {
       this.chan = new BroadcastChannel('mafia-' + this.code);
       this.chan.onmessage = (e) => this.command(e.data.cmd, e.data.args || []);
+    }
+    // 다른 기기(선생님의 모둠 지켜보기)에서 오는 명령. 규칙상 묶음을 만든 선생님만 쓸 수 있다
+    this.doneCmd = {};
+    this.unsubs.push(Net.on(`${base}/tcmd`, (v) => this.teacherCmds(v), () => {}));
+  }
+  teacherCmds(v) {
+    if (!v) return;
+    const ok = ['togglePause', 'addTime', 'skip', 'setSettings', 'proxy', 'mute', 'closeRoom'];
+    for (const [id, c] of Object.entries(v)) {
+      if (this.doneCmd[id]) continue;
+      this.doneCmd[id] = 1;
+      Net.remove(`rooms/${this.code}/tcmd/${id}`).catch(() => {});
+      if (!c || Math.abs(this.now - (c.ts || 0)) > 120000 || !ok.includes(c.cmd)) continue;
+      let args = [];
+      try { args = JSON.parse(c.a || '[]'); } catch { continue; }
+      if (!Array.isArray(args)) continue;
+      if (c.cmd === 'setSettings') args = [{ chat: !!(args[0] && args[0].chat) }];
+      if (c.cmd === 'addTime') args = [30];
+      this.command(c.cmd, args);
     }
   }
   stop() {
@@ -267,6 +288,8 @@ class Engine {
     delete mine[this.code];
     localStorage.setItem('mafia-my-rooms', JSON.stringify(mine));
     await Net.remove(`roomTimes/${this.code}`).catch(() => {});
+    const meta = await Net.get(`rooms/${this.code}/meta`).catch(() => null);
+    if (meta && meta.bundle) await Net.remove(`bundles/${meta.bundle}/rooms/${this.code}`).catch(() => {});
     await Net.remove(`rooms/${this.code}`);
     location.href = 'index.html' + (Net.mode === 'demo' ? '?demo=1' : '');
   }
@@ -357,6 +380,7 @@ class Engine {
     this.botActs();
     this.botChat();
     this.nightScoop();
+    this.nightInv();
     const p = this.progress();
     if (p && p.total > 0 && p.done >= p.total && !s.early) {
       s.early = true;
@@ -416,6 +440,25 @@ class Engine {
     if (!dec) return;
     sc.pub = !!dec.a.y;
     sc.by = dec.u;
+    this.flush(true);
+  }
+  // 경찰: 밤에 조사 대상을 고르면(바꿀 수 없음) 바로 마피아인지 알려 준다. 경찰이 2명이면 먼저 고른 친구를 함께 조사
+  todayInv() {
+    const s = this.s;
+    return (s.results || []).find((x) => x.day === s.day) || null;
+  }
+  nightInv() {
+    const s = this.s;
+    if (s.phase !== 'night' || this.todayInv()) return;
+    let first = null;
+    for (const u of this.aliveIds().filter((x) => this.role(x) === 'police')) {
+      const a = this.act(u, 'n');
+      if (!a || !a.t || !s.alive[a.t] || this.role(a.t) === 'police') continue;
+      if (!first || (a.ts || 0) < (first.ts || 0)) first = a;
+    }
+    if (!first) return;
+    s.results = s.results || [];
+    s.results.push({ day: s.day, t: first.t, mafia: this.role(first.t) === 'mafia' });
     this.flush(true);
   }
   // 연습용 봇: 잠시 뒤 무작위로 선택
@@ -518,8 +561,8 @@ class Engine {
     const isAlive = (t) => !!s.alive[t];
     const kill = this.teamDecision(byRole('mafia'), (t) => isAlive(t) && this.role(t) !== 'mafia', 'random');
     const heal = this.teamDecision(byRole('doctor'), isAlive, 'latest');
-    const inv = this.teamDecision(byRole('police'), isAlive, 'latest');
-    if (inv) s.results.push({ day: s.day, t: inv, mafia: this.role(inv) === 'mafia' });
+    this.nightInv();
+    const inv = this.todayInv() ? this.todayInv().t : null;
     // 기자: 밤 안에 '기사 내기'를 골랐다면 아침 신문으로 공개 (그 밤에 기자나 대상이 탈락해도 기사는 나감)
     s.exposed = s.exposed || {};
     this.nightScoop();

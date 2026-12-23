@@ -44,13 +44,15 @@
     <a class="mode main" id="mTv"><div class="ic" data-ic="tok_day"></div><b>교실 TV로 진행</b><span>선생님용. 교실 TV에 진행 화면을 띄우고 반 전체(최대 35명)가 함께 해요.</span></a>
     <a class="mode" id="mGroup"><div class="ic" data-ic="badge_citizen"></div><b>모둠 방 만들기</b><span>5명 이상 모이면 따로 방을 만들어 해요. 방을 만든 태블릿이 사회자도 겸해요.</span></a>
     <a class="mode" id="mJoin"><div class="ic" data-ic="av_default"></div><b>참가하기</b><span>학생용. 방 번호를 넣고 내 이름을 골라 들어가요.</span></a>
+    <a class="mode" id="mWatch"><div class="ic" data-ic="badge_police"></div><b>모둠 지켜보기</b><span>선생님용. 묶음 번호를 알려 주면 학생들이 만든 모둠 방의 진행과 채팅을 한 화면에서 살펴요.</span></a>
     <a class="mode" id="mView"><div class="ic" data-ic="tok_night"></div><b>모둠 화면으로 보기</b><span>남는 기기를 모둠의 TV처럼 써요. 방 번호만 넣으면 진행 화면이 나와요.</span></a>
   </div>
   <div class="rules panel">
     <h2>게임 규칙 한눈에 보기</h2>
     <div class="rule-lines">
       <div><b>밤</b> (40초) — 마피아는 습격, 의사는 치료, 경찰은 조사, 시민은 의심되는 친구를 골라요.</div>
-      <div><b>아침</b> — 지난 밤 결과를 발표해요. 경찰은 ‘조사 결과’ 버튼으로 결과를 봐요.</div>
+      <div><b>경찰</b> — 밤에 조사하면 그 자리에서 마피아인지 알 수 있어요. 한 번 고르면 바꿀 수 없어요.</div>
+      <div><b>아침</b> — 지난 밤 결과를 발표해요.</div>
       <div><b>기자</b> — 밤에 취재하면 바로 직업을 알고, 그 밤에 기사를 낼지 정해요. 기사를 내면 아침 신문에 그 친구의 직업과 기자 이름이 함께 공개돼요.</div>
       <div><b>채팅</b> — 낮에는 전체 채팅을 해요. 밤에는 글을 쓸 수 없고, 마피아끼리 번호·물음표·이모지 버튼으로만 신호를 보내요. 탈락한 친구는 전체 채팅을 보기만 하고 탈락자끼리 이야기해요. 나쁜 말은 보내지지 않고, 3번 쓰면 그 판 동안 채팅이 막혀요.</div>
       <div><b>토론</b> — 24명 기준 짧게 1분 45초 · 보통 2분 30초 · 길게 3분 15초 (인원이 줄면 짧아져요)</div>
@@ -84,6 +86,7 @@
   $('#mTv').href = 'tv.html' + d;
   $('#mGroup').href = 'play.html?host=1' + d2;
   $('#mJoin').href = 'play.html' + d;
+  $('#mWatch').href = 'bundle.html' + d;
   $('#mView').onclick = () => { const c = prompt('모둠 방 번호 5자리를 입력하세요'); if (c && /^\d{5}$/.test(c.trim())) location.href = `tv.html?room=${c.trim()}${d2}`; };
   $('#modeLbl').textContent = Net.mode === 'demo'
     ? '연습 모드: Firebase 설정(config.js)이 비어 있어 같은 브라우저의 탭끼리만 연결돼요. 실제 수업 전에 설치안내.html을 따라 설정하세요.'

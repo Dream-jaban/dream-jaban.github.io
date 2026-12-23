@@ -104,6 +104,7 @@ footer{padding:8px 0 60px;color:var(--sub);font-size:15px}
 <main class="wrap">
 
 <section class="step" id="s1">
+ <div class="note" style="margin:0 0 16px">전에 설치한 게임을 새 판으로 바꾸려면 <a class="go-update" href="#update">쓰던 게임을 새 판으로 바꾸기</a>를 보세요.</div>
  <h2><span class="num">1</span>압축 풀기</h2>
  <p>받은 zip 파일을 마우스 오른쪽 버튼으로 누르고 <b>압축 풀기</b>를 누릅니다. 풀면 이렇게 들어 있습니다.</p>
  <div class="tree">설치안내.html      지금 보는 안내
@@ -202,10 +203,27 @@ footer{padding:8px 0 60px;color:var(--sub);font-size:15px}
         ".write": "auth != null &amp;&amp; ((!data.exists() &amp;&amp; newData.isNumber() &amp;&amp; root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid) || (!newData.exists() &amp;&amp; (data.val() &lt; now - 43200000 || root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid)))"
       }
     },
+    "bundles": {
+      "$b": {
+        ".read": "auth != null &amp;&amp; data.child('uid').val() === auth.uid",
+        ".write": "auth != null &amp;&amp; (!data.exists() || data.child('uid').val() === auth.uid || data.child('createdAt').val() &lt; now - 43200000) &amp;&amp; (!newData.exists() || newData.child('uid').val() === auth.uid)",
+        ".validate": "!newData.exists() || ($b.matches(/^[0-9]{4}$/) &amp;&amp; newData.child('uid').isString() &amp;&amp; newData.child('createdAt').isNumber() &amp;&amp; newData.child('live').isNumber())",
+        "live": { ".read": true },
+        "rooms": {
+          "$code": {
+            ".write": "auth != null &amp;&amp; root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid &amp;&amp; root.child('rooms/' + $code + '/meta/bundle').val() === $b",
+            ".validate": "!newData.exists() || newData.isNumber()"
+          }
+        }
+      }
+    },
     "rooms": {
       "$code": {
         ".write": "auth != null &amp;&amp; (!data.exists() || data.child('meta/hostUid').val() === auth.uid || (!newData.exists() &amp;&amp; data.child('meta/createdAt').val() &lt; now - 43200000))",
-        "meta": { ".read": true },
+        "meta": {
+          ".read": true,
+          "bundle": { ".validate": "newData.isString() &amp;&amp; newData.val().matches(/^[0-9]{4}$/)" }
+        },
         "pub": { ".read": true },
         "players": {
           ".read": true,
@@ -220,14 +238,21 @@ footer{padding:8px 0 60px;color:var(--sub);font-size:15px}
           }
         },
         "act": {
-          ".read": "auth != null &amp;&amp; root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+          ".read": "auth != null &amp;&amp; (root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid || (root.child('rooms/' + $code + '/meta/bundle').isString() &amp;&amp; root.child('bundles/' + root.child('rooms/' + $code + '/meta/bundle').val() + '/uid').val() === auth.uid))",
           "$uid": {
             ".read": "auth != null &amp;&amp; auth.uid === $uid",
             ".write": "auth != null &amp;&amp; auth.uid === $uid &amp;&amp; root.child('rooms/' + $code + '/meta').exists()"
           }
         },
         "hs": {
-          ".read": "auth != null &amp;&amp; root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid"
+          ".read": "auth != null &amp;&amp; (root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid || (root.child('rooms/' + $code + '/meta/bundle').isString() &amp;&amp; root.child('bundles/' + root.child('rooms/' + $code + '/meta/bundle').val() + '/uid').val() === auth.uid))"
+        },
+        "tcmd": {
+          ".read": "auth != null &amp;&amp; root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+          "$id": {
+            ".write": "auth != null &amp;&amp; !data.exists() &amp;&amp; root.child('rooms/' + $code + '/meta/bundle').isString() &amp;&amp; root.child('bundles/' + root.child('rooms/' + $code + '/meta/bundle').val() + '/uid').val() === auth.uid",
+            ".validate": "!newData.exists() || (newData.child('cmd').isString() &amp;&amp; newData.child('cmd').val().length &lt;= 20 &amp;&amp; newData.child('a').isString() &amp;&amp; newData.child('a').val().length &lt;= 300 &amp;&amp; newData.child('ts').isNumber())"
+          }
         }
       }
     }
@@ -326,12 +351,24 @@ footer{padding:8px 0 60px;color:var(--sub);font-size:15px}
   <tr><th>학생 입장</th><td>QR을 찍거나 방 번호 5자리를 넣고, 번호와 별명을 고릅니다. 본명은 쓰지 않습니다.</td></tr>
   <tr><th>게임 시작</th><td>모두 들어오면 누릅니다. 밤, 아침, 토론, 투표는 자동으로 넘어갑니다.</td></tr>
   <tr><th>교사용 창</th><td>학생별 직업을 정하거나, 기기가 없는 학생 대신 골라 줄 수 있습니다. 모든 직업이 보이므로 화면을 <b>확장</b>으로 설정하고 교사 모니터에만 두세요.</td></tr>
+  <tr><th>모둠 지켜보기</th><td>모둠별로 할 때 첫 화면의 <b>모둠 지켜보기</b>를 누르면 4자리 묶음 번호가 나옵니다. 학생이 모둠 방을 만들 때 이 번호를 넣으면, 모둠 방들의 진행 상황과 채팅, 막은 글을 한 화면에서 보고 채팅 금지나 방 닫기를 할 수 있습니다.</td></tr>
   <tr><th>끝낼 때</th><td><b>메뉴 → 방 닫기</b>를 누르면 그 방의 기록이 지워집니다.</td></tr>
   <tr><th>혼자 연습</th><td>게임 주소 끝에 <b>/index.html?demo=1</b>을 붙이면 봇과 연습할 수 있습니다.</td></tr>
  </table></div>
  <div class="note">무료 요금제는 동시 접속 100대까지입니다. 24명 학급이면 3개 반 정도입니다.</div>
 </section>
 
+<section class="more" id="update">
+ <h2>쓰던 게임을 새 판으로 바꾸기</h2>
+ <p>전에 설치한 선생님만 보세요. 처음 설치한다면 1단계부터 하면 됩니다. 게임 주소는 바뀌지 않습니다.</p>
+ <ol class="do">
+  <li>새 zip을 받아 압축을 풉니다.</li>
+  <li>쓰던 게임 폴더의 <b>config.js</b>를 새 <b>mafia-game</b> 폴더에 덮어씁니다.</li>
+  <li><a href="#s4">4단계</a>의 <b>규칙 복사하기</b>를 누르고, Firebase의 <b>규칙</b> 탭에서 옛 내용을 모두 지운 뒤 붙여 넣고 <b>게시</b>합니다.</li>
+  <li>Netlify에서 내 사이트의 <b>Deploys</b> 화면에 새 폴더를 끌어다 놓습니다.</li>
+ </ol>
+ <div class="note">규칙을 바꾸지 않으면 <b>모둠 지켜보기</b>를 쓸 수 없습니다. 이번 판부터 경찰은 밤에 조사하면 그 자리에서 결과를 보고, 한 번 고르면 바꿀 수 없습니다.</div>
+</section>
 <section class="more" id="help">
  <h2>문제 해결</h2>
  <div class="scroll"><table class="fix">

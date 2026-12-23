@@ -7,7 +7,7 @@ const ROLES = {
   },
   police: {
     name: '경찰', team: 'citizen', card: 'card_police', badge: 'badge_police', color: '#4d8fe0',
-    desc: '밤마다 경찰 동료와 함께 한 명을 조사해 마피아인지 알아내요.',
+    desc: '밤마다 한 명을 조사하면 그 자리에서 마피아인지 알 수 있어요.',
     goal: '마피아를 모두 찾아내면 승리!',
   },
   doctor: {

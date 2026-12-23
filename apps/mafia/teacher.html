@@ -51,8 +51,9 @@
     <button class="btn" data-c="addTime">+30초</button>
     <button class="btn" data-c="skip">다음 단계</button>
     <button class="btn" data-c="chatToggle" id="chatToggle">채팅 끄기</button>
+    <button class="btn red hidden" data-c="closeRoom" id="closeBtn">방 닫기</button>
   </div>
-  <div class="warn-box">이 창에는 모든 학생의 역할이 보여요. TV에 띄우지 말고 선생님 화면에서만 사용하세요. (진행은 TV 창이 하고 있어요. TV 창을 닫지 마세요)</div>
+  <div class="warn-box" id="warnBox">이 창에는 모든 학생의 역할이 보여요. TV에 띄우지 말고 선생님 화면에서만 사용하세요. (진행은 TV 창이 하고 있어요. TV 창을 닫지 마세요)</div>
   <div class="box panel hidden" id="assignBox">
     <h3 id="assignTitle">직업 정하기</h3>
     <div class="assign-top"><span id="assignSum"></span><button class="btn small" id="assignClear">모두 무작위로</button></div>
@@ -90,30 +91,46 @@
 <script src="js/net.js"></script>
 <script src="js/common.js"></script>
 <script>
-let code, hs = null, acts = {}, joined = {}, chan;
+let code, hs = null, acts = {}, joined = {}, chan, remote = false, seen = false, gone = false;
 async function main() {
   await Net.init();
   code = qs('room');
   $('#code').textContent = code;
   const meta = await Net.get(`rooms/${code}/meta`);
-  if (!meta || meta.hostUid !== Net.uid) {
-    document.querySelector('.wrap').innerHTML = '<div class="box panel"><h3>이 방의 교사용 창을 열 수 없어요</h3><p class="muted">TV 화면(방을 만든 창)의 ‘교사용 창’ 버튼으로 같은 브라우저에서 열어 주세요.</p></div>';
+  // 같은 브라우저에서 진행 중인 방(교실 TV)이거나, 내 모둠 묶음에 들어온 모둠 방이면 열 수 있다
+  remote = !!(meta && meta.hostUid !== Net.uid && meta.bundle && (await Net.get(`bundles/${meta.bundle}/uid`).catch(() => null)) === Net.uid);
+  if (!meta || (meta.hostUid !== Net.uid && !remote)) {
+    document.querySelector('.wrap').innerHTML = '<div class="box panel"><h3>이 방의 교사용 창을 열 수 없어요</h3><p class="muted">교실 TV 방은 TV 화면의 ‘교사용 창’ 버튼으로, 모둠 방은 ‘모둠 지켜보기’ 화면에서 열어 주세요.</p></div>';
     return;
   }
-  chan = new BroadcastChannel('mafia-' + code);
-  Net.on(`rooms/${code}/hs`, (v) => { hs = v; render(); });
+  if (remote) {
+    $('#closeBtn').classList.remove('hidden');
+    $('#warnBox').textContent = '이 창에는 모든 학생의 역할이 보여요. 학생들에게 보이지 않게 해 주세요. (진행은 모둠 방을 만든 학생 태블릿이 하고 있어요)';
+    document.title = '우리반 마피아 · 모둠 방 ' + code;
+  } else chan = new BroadcastChannel('mafia-' + code);
+  Net.on(`rooms/${code}/hs`, (v) => {
+    if (!v && seen) { gone = true; hs = null; document.querySelector('.wrap').innerHTML = '<div class="box panel"><h3>방이 닫혔어요</h3><p class="muted">이 창을 닫아도 돼요.</p></div>'; return; }
+    if (v) seen = true;
+    hs = v; render();
+  });
   Net.on(`rooms/${code}/players`, (v) => { joined = v || {}; render(); });
   Net.on(`rooms/${code}/act`, (v) => { acts = v || {}; render(); });
   document.querySelector('.head').onclick = (e) => {
     const b = e.target.closest('button[data-c]');
     if (!b) return;
     if (b.dataset.c === 'skip' && !confirm('지금 단계를 끝내고 다음으로 넘어갈까요?')) return;
+    if (b.dataset.c === 'closeRoom') { if (confirm('이 모둠 방을 닫을까요? 학생들의 게임이 끝나요.')) send('closeRoom'); return; }
     if (b.dataset.c === 'chatToggle') return send('setSettings', [{ chat: hs.settings.chat === false }]);
     send(b.dataset.c, b.dataset.c === 'addTime' ? [30] : []);
   };
   setInterval(tick, 250);
 }
-const send = (cmd, args = []) => chan.postMessage({ cmd, args });
+// 교실 TV 방은 같은 브라우저 안에서, 모둠 방은 데이터베이스(tcmd)를 거쳐 진행 기기에 명령을 보낸다
+const send = (cmd, args = []) => {
+  if (!remote) return chan.postMessage({ cmd, args });
+  const id = Net.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  Net.set(`rooms/${code}/tcmd/${id}`, { cmd, a: JSON.stringify(args), ts: Net.now() }).catch((e) => alert('명령을 보내지 못했어요: ' + e.message));
+};
 function key() {
   const m = { roles: 'r', night: 'n' + hs.day, vote: 'v' + hs.day, judgment: 'j' + hs.day };
   return m[hs.phase] ? `${hs.gid}:${m[hs.phase]}` : null;
@@ -152,7 +169,7 @@ function renderAssign() {
 }
 
 function render() {
-  if (!hs) return;
+  if (!hs || gone) return;
   renderAssign();
   $('#ph').textContent = `${hs.day && hs.phase !== 'lobby' ? hs.day + '일차 · ' : ''}${PHASE_LABEL[hs.phase]}`;
   $('#pauseBtn').textContent = hs.paused ? '계속' : '멈춤';
@@ -237,7 +254,7 @@ function renderChatLog() {
   $('#chatBad').innerHTML = (hs.chatBad || []).slice().reverse().map((m) => '<div><span class="tm">' + hhmm(m.ts) + '</span><b>' + esc(nm(m.u)) + '</b> <span class="bad">' + esc(m.t) + '</span>' + (m.why === 'info' ? ' <span class="muted">(개인정보)</span>' : '') + '</div>').join('') || '<div class="muted">없어요</div>';
 }
 function tick() {
-  if (!hs) return;
+  if (!hs || gone) return;
   $('#tm').textContent = hs.endsAt && hs.phase !== 'end' ? fmtTime(hs.paused ? hs.remain : hs.endsAt - Net.now()) : '';
 }
 main();

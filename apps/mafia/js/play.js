@@ -58,6 +58,8 @@ async function hostFlow() {
     <p>친구 5명 이상이 모이면 시작할 수 있어요.<br>방을 만든 내 태블릿이 사회자 역할도 함께 해요.<br>(내 역할도 다른 친구처럼 비밀이에요)</p></div>
     ${genderPick()}
     ${pickerHtml()}
+    <div class="muted" style="font-size:14px;text-align:center;margin-top:6px">선생님이 알려 준 묶음 번호 (없으면 비워 두기)</div>
+    <input class="field" id="bundleIn" inputmode="numeric" maxlength="4" placeholder="0000" value="${esc(lastBundle())}" style="text-align:center;letter-spacing:8px;font-size:22px">
     <div id="mkErr" style="color:#ff9c95;font-size:14px;text-align:center"></div>
     <button class="btn gold" id="mk" style="font-size:20px;padding:16px">방 만들기</button>`;
   bindGender();
@@ -65,12 +67,24 @@ async function hostFlow() {
   $('#mk').onclick = async () => {
     if (!gender) { $('#mkErr').textContent = '성별을 골라요'; return; }
     if (!selNo || !selNick) { $('#mkErr').textContent = '번호와 별명을 골라요'; return; }
+    const b = $('#bundleIn').value.replace(/\D/g, '');
+    if (b && b.length !== 4) { $('#mkErr').textContent = '묶음 번호는 4자리예요. 없으면 비워 두세요'; return; }
     Sfx.unlock();
     $('#mk').disabled = true;
-    engine = await Engine.create({ hostPlays: true });
+    if (b) {
+      const live = await Net.get(`bundles/${b}/live`).catch(() => null);
+      if (!live || Net.now() - live > ROOM_TTL) { $('#mk').disabled = false; $('#mkErr').textContent = `묶음 번호 ${b}을(를) 찾을 수 없어요. 선생님께 다시 확인해요`; return; }
+      localStorage.setItem('mafia-bundle-join', JSON.stringify({ b, at: Net.now() }));
+    }
+    engine = await Engine.create({ hostPlays: true, bundle: b || null });
     await Net.set(`rooms/${engine.code}/players/${me()}`, { name: makeName(selNo, selNick), no: selNo, nick: selNick, gender, av: pickAvatar(gender, {}), joinedAt: Net.now() });
     enterRoom(engine.code);
   };
+}
+
+// 12시간 안에 넣었던 묶음 번호는 다음 방을 만들 때 미리 채운다
+function lastBundle() {
+  try { const o = JSON.parse(localStorage.getItem('mafia-bundle-join')); return o && Net.now() - o.at < ROOM_TTL ? o.b : ''; } catch { return ''; }
 }
 
 async function enterRoom(c) {
@@ -277,6 +291,7 @@ function gameScreen() {
   }
 
   if (ph === 'night' && role === 'reporter') return reporterNight();
+  if (ph === 'night' && role === 'police') return policeNight();
 
   if (ph === 'night') {
     const c = chosen('n');
@@ -504,6 +519,37 @@ function reporterNight() {
     const b = e.target.closest('.tile');
     if (!b || b.disabled) return;
     if (confirm(`${nameOf(b.dataset.u)} 친구를 취재할까요? 바꿀 수 없어요.`)) act('n', { t: b.dataset.u });
+  };
+}
+// ---------- 경찰: 밤에 조사하면 바로 결과를 본다 ----------
+function policeNight() {
+  const el = screen();
+  const c = chosen('n');
+  const res = priv && priv.results ? priv.results.find((x) => x.day === pub.day) : null;
+  if (res) {
+    el.innerHTML = `
+      <div class="hero">${sp('ico_investigate', 'ico', 'width:100px')}<div class="muted">조사 결과</div>
+        <h2>${esc(nameOf(res.t))}</h2><h1 style="margin:0;color:${res.mafia ? '#ff8d86' : '#8ff0bd'}">${res.mafia ? '마피아' : '마피아 아님'}</h1></div>
+      <div class="donebar">조사 완료 · 다음 밤에 다시 조사할 수 있어요${groupProgress('선택 완료')}</div>`;
+    return;
+  }
+  if (c) {
+    el.innerHTML = `<div class="hero">${sp('ico_investigate', 'ico float', 'width:100px')}<h2>조사 중…</h2><p>${esc(nameOf(c.t))}</p></div>`;
+    return;
+  }
+  const team = new Set((priv && priv.team) || []);
+  const picks = (priv && priv.picks) || {};
+  el.innerHTML = `
+    <div class="panel prompt"><div class="q">누구를 조사할까요?</div><div class="h">한 번 고르면 바꿀 수 없어요${team.size ? ' · 동료가 먼저 고르면 그 친구를 함께 조사해요' : ''}</div></div>
+    <div class="grid" id="grid">${aliveIds().map((u) => {
+      const mates = Object.entries(picks).filter(([, t]) => t === u).map(([m]) => nameOf(m));
+      return tileHtml(u, { disabled: u === me() || team.has(u), mates });
+    }).join('')}</div>
+    <div class="donebar">${groupProgress('선택 완료')}</div>`;
+  $('#grid').onclick = (e) => {
+    const b = e.target.closest('.tile');
+    if (!b || b.disabled) return;
+    if (confirm(`${nameOf(b.dataset.u)} 친구를 조사할까요? 바꿀 수 없어요.`)) act('n', { t: b.dataset.u });
   };
 }
 function scoopOverlay() {
