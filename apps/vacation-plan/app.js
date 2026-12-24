@@ -13,6 +13,9 @@ const IOS = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxT
 const PHONE = IOS || /Android/.test(UA);
 const INAPP = /KAKAOTALK/i.test(UA) ? 'kakao' : /NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(UA) ? 'etc' : '';
 const DOW = '일월화수목금토';
+// 목표 1·2·3의 색. 도장, 단추, 횟수, 달력, 기록 그림에 모두 같은 색을 쓴다.
+const GOAL = [['#cf3a2b', '#fcedea'], ['#1f66c4', '#e6effb'], ['#0a7d60', '#e2f3ee']];
+const tone = i => `style="--stamp:${GOAL[i][0]};--stamp-bg:${GOAL[i][1]}"`;
 const LABEL = { 1: '했어요', 2: '조금 했어요', 3: '못 했어요' };
 
 // ---------- 저장 ----------
@@ -53,7 +56,7 @@ const count = (p, g, v) => { let n = 0; const m = p.marks[g.id] || {}; for (cons
 let tt; function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2600); }
 
 // ---------- 화면 ----------
-const UI = { view: '', day: null, goal: 0, prac: {}, fresh: '', arm: '', pic: '', step: 1, sel: null, ed: -1 };
+const UI = { view: '', day: null, goal: -1, prac: {}, fresh: '', arm: '', pic: '', step: 1, sel: null, ed: -1 };
 let D = null; // 쓰는 중인 계획
 function go(v) { UI.view = v; UI.arm = ''; UI.fresh = ''; render(); scrollTo(0, 0); }
 function render() {
@@ -85,12 +88,12 @@ function blankPlan() {
   return { id: 0, nick: '', start: s, end: e, hard: '', next: 2, day: C.emptyDay(), goals: [{ id: 1, freq: 0, what: '', act: '', when: '' }] };
 }
 V.write = () => UI.step === 2 ? dayPage() : `<main class="write"><header><p class="step">1단계 목표</p><h1>${D.id ? '계획 고치기' : '겨울방학 계획 쓰기'}</h1>
-  <p class="sub">${D.id ? '계획을 고쳐도 지금까지 표시한 기록은 그대로 남아요.' : '욕심내지 말고, 꼭 지킬 수 있는 만큼만 적어요.'}</p></header>
+  <p class="sub">${D.id ? '계획을 고쳐도 지금까지 표시한 기록은 그대로 남아요.' : '욕심내지 말고, 꼭 지킬 수 있는 만큼만 적어요. 목표는 3개까지 쓸 수 있어요.'}</p></header>
   <div>
   <section class="sec"><div class="f" style="margin-top:0"><b><label for="nick">별명</label></b><input type="text" id="nick" data-f="nick" maxlength="${C.MAX.nick}" value="${esc(D.nick)}" placeholder="이름 말고 별명으로 (안 써도 돼요)" autocomplete="off"></div>
     <div class="two" style="margin-top:16px"><label class="f"><b>방학 첫날</b><input type="date" data-f="start" value="${D.start == null ? '' : C.toISO(D.start)}"></label>
     <label class="f"><b>방학 마지막 날</b><input type="date" data-f="end" value="${D.end == null ? '' : C.toISO(D.end)}"></label></div><p class="err" data-e="date"></p></section>
-  ${D.goals.map((g, i) => { const x = EX[i]; return `<section class="sec" data-g="${i}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">목표 ${i + 1}</h2>${D.goals.length > 1 ? `<button class="link" data-a="delgoal" data-i="${i}">${UI.arm === 'g' + i ? '한 번 더 누르면 지워요' : '이 목표 지우기'}</button>` : ''}</div>
+  ${D.goals.map((g, i) => { const x = EX[i]; return `<section class="sec" data-g="${i}"><div class="row" style="justify-content:space-between"><h2 style="margin:0" ${tone(i)}><i class="gc"></i>목표 ${i + 1}</h2>${D.goals.length > 1 ? `<button class="link" data-a="delgoal" data-i="${i}">${UI.arm === 'g' + i ? '한 번 더 누르면 지워요' : '이 목표 지우기'}</button>` : ''}</div>
     <label class="f"><b>방학이 끝났을 때 이루고 싶은 것</b><input type="text" data-f="what" maxlength="${C.MAX.what}" value="${esc(g.what)}" placeholder="예: ${x[0]}" autocomplete="off"></label>
     <label class="f"><b>목표를 위해 매일 할 일</b><input type="text" data-f="act" maxlength="${C.MAX.act}" value="${esc(g.act)}" placeholder="예: ${x[1]}" autocomplete="off"></label><p class="tip" data-t="act"></p>
     <div class="f"><b>일주일에 몇 번</b><div class="chips">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="chip ${g.freq === n ? 'on' : ''}" aria-pressed="${g.freq === n}" data-a="freq" data-i="${i}" data-n="${n}">${n === 7 ? '날마다' : n + '번'}</button>`).join('')}</div></div>
@@ -178,9 +181,9 @@ V.today = p => {
   ${before ? `<div class="notice"><b>방학까지 ${p.start - T}일 남았어요.</b><br>단추는 연습으로 눌러 볼 수 있어요. 연습한 것은 저장되지 않아요.</div>` : ''}
   ${over ? '<div class="notice"><b>방학이 끝났어요.</b><br><button class="btn" data-a="tab" data-v="result">내 방학 기록 보기</button></div>' : ''}
   <div class="day"><button class="arrow" data-a="day" data-n="-1" aria-label="하루 전" ${d <= p.start ? 'disabled' : ''}>‹</button><div><h1>${md(d)} ${dow(d)}요일</h1><p class="sub">${before ? '방학 첫날' : d === T ? '오늘, 방학 ' + (d - p.start + 1) + '일째' : (T - d === 1 ? '어제' : T - d + '일 전') + ', 방학 ' + (d - p.start + 1) + '일째'}</p></div><button class="arrow" data-a="day" data-n="1" aria-label="하루 뒤" ${before || d >= Math.min(T, p.end) ? 'disabled' : ''}>›</button></div>
-  ${p.goals.map(g => {
+  ${p.goals.map((g, gi) => {
     const v = before ? UI.prac[g.id] || 0 : mark(p, g, d), w = before ? (v === 1 || v === 2 ? [v] : []) : week(p, g, mon), n = Math.max(g.freq, w.length);
-    return `<section class="goal"><p class="sub" style="padding-right:74px">${esc(g.what)}</p><h2>${esc(g.act)}</h2>${g.when ? `<p class="sub when">${esc(g.when)}</p>` : ''}
+    return `<section class="goal" ${tone(gi)}><p class="sub" style="padding-right:74px">${esc(g.what)}</p><h2>${esc(g.act)}</h2>${g.when ? `<p class="sub when">${esc(g.when)}</p>` : ''}
     ${v === 1 || v === 2 ? `<div class="stamp ${v === 2 ? 'half' : ''} ${UI.fresh === g.id ? 'new' : ''}" aria-hidden="true">${v === 1 ? '했음' : '조금<br>했음'}</div>` : ''}
     <div class="wk">${Array.from({ length: n }, (_, i) => `<i class="dot ${w[i] === 1 ? 'on' : w[i] === 2 ? 'half' : ''}"></i>`).join('')}<span>${d >= C.monday(T) || before ? '이번 주' : '그 주'} ${w.length}번 / ${g.freq}번${w.length >= g.freq ? ' 채웠어요' : ''}</span></div>
     <div class="marks">${[1, 2, 3].map(k => `<button class="mk v${k} ${v === k ? 'on' : ''}" aria-pressed="${v === k}" data-a="mark" data-g="${g.id}" data-v="${k}">${LABEL[k]}</button>`).join('')}</div>
@@ -193,19 +196,23 @@ V.today = p => {
 };
 
 V.log = p => {
-  const T = C.today(), g = p.goals[UI.goal] || p.goals[0], m0 = C.monday(p.start), rows = [], notes = [];
+  const T = C.today(), all = p.goals.length > 1 && !p.goals[UI.goal], gi = all ? -1 : p.goals[UI.goal] ? UI.goal : 0, g = p.goals[gi], m0 = C.monday(p.start), rows = [], notes = [];
   for (let m = m0; m <= p.end; m += 7) {
     let r = ''; for (let d = m; d < m + 7; d++) {
-      const v = mark(p, g, d), off = d < p.start || d > p.end, x = C.toDate(d).getUTCDate();
+      const v = all ? 0 : mark(p, g, d), off = d < p.start || d > p.end, x = C.toDate(d).getUTCDate();
+      if (all) { // 날짜마다 목표 수만큼 표시를 나란히
+        r += `<td>${off ? '' : `<button class="all ${d === T ? 'now' : ''}" ${d > T ? 'disabled' : ''} data-a="pick" data-d="${d}" aria-label="${md(d)} ${p.goals.map(k => k.act + ' ' + (LABEL[mark(p, k, d)] || '표시 안 함')).map(esc).join(', ')}"><span>${x === 1 || d === p.start ? C.toDate(d).getUTCMonth() + 1 + '/' : ''}${x}</span><em>${p.goals.map((k, i) => `<i class="d${mark(p, k, d)}" ${tone(i)}></i>`).join('')}</em></button>`}</td>`;
+        continue;
+      }
       r += `<td>${off ? '' : `<button class="m${v} ${d === T ? 'now' : ''} ${x === 1 || d === p.start ? 'mo' : ''}" ${d > T ? 'disabled' : ''} data-a="pick" data-d="${d}" aria-label="${md(d)}${v ? ' ' + LABEL[v] : ''}">${x === 1 || d === p.start ? C.toDate(d).getUTCMonth() + 1 + '/' : ''}${x}</button>`}</td>`;
     }
-    rows.push(`<tr>${r}<td class="w">${m <= T ? week(p, g, m).length + '/' + g.freq : ''}</td></tr>`);
+    rows.push(`<tr>${r}${all ? '' : `<td class="w">${m <= T ? week(p, g, m).length + '/' + g.freq : ''}</td>`}</tr>`);
     if (m <= T) notes.unshift(`<div class="note"><label for="n${m}">${md(Math.max(m, p.start))} ~ ${md(Math.min(m + 6, p.end))}</label><input type="text" id="n${m}" data-note="${m}" maxlength="${C.MAX.note}" value="${esc(p.notes[m])}" placeholder="한 줄로 적어 보세요"></div>`);
   }
-  return `<main class="phone">${head(p)}<section class="box"><h2>지금까지</h2>${p.goals.map(x => `<div class="total"><span>${esc(x.act)}${count(p, x, 2) ? `<br><span class="sub">조금 한 날 ${count(p, x, 2)}번 포함</span>` : ''}</span><strong>${count(p, x, 1) + count(p, x, 2)}번</strong></div>`).join('')}</section>
-  <section class="box"><h2>달력</h2>${p.goals.length > 1 ? `<div class="chips">${p.goals.map((x, i) => `<button class="chip ${x === g ? 'on' : ''}" aria-pressed="${x === g}" data-a="cal" data-i="${i}">${esc(x.act)}</button>`).join('')}</div>` : `<p class="sub">${esc(g.act)}</p>`}
-  <table class="cal"><thead><tr>${'월화수목금토일'.split('').map(x => `<th>${x}</th>`).join('')}<th>횟수</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-  <div class="legend"><span><i style="background:var(--stamp)"></i>했어요</span><span><i style="box-shadow:inset 0 0 0 2px var(--stamp)"></i>조금 했어요</span><span><i style="background:#c8d1df"></i>못 했어요</span></div><p class="sub" style="margin-top:6px">날짜를 누르면 그날로 가서 고칠 수 있어요.</p></section>
+  return `<main class="phone">${head(p)}<section class="box"><h2>지금까지</h2>${p.goals.map((x, i) => `<div class="total" ${tone(i)}><span><i class="gc"></i>${esc(x.act)}${count(p, x, 2) ? `<br><span class="sub">조금 한 날 ${count(p, x, 2)}번 포함</span>` : ''}</span><strong>${count(p, x, 1) + count(p, x, 2)}번</strong></div>`).join('')}</section>
+  <section class="box"><h2>달력</h2>${p.goals.length > 1 ? `<div class="chips"><button class="chip ${all ? 'on' : ''}" aria-pressed="${all}" data-a="cal" data-i="-1">모두 보기</button>${p.goals.map((x, i) => `<button class="chip gchip ${x === g ? 'on' : ''}" ${tone(i)} aria-pressed="${x === g}" data-a="cal" data-i="${i}"><i class="gc"></i>${esc(x.act)}</button>`).join('')}</div>` : `<p class="sub">${esc(g.act)}</p>`}
+  <div ${all ? '' : tone(gi)}><table class="cal"><thead><tr>${'월화수목금토일'.split('').map(x => `<th>${x}</th>`).join('')}${all ? '' : '<th>횟수</th>'}</tr></thead><tbody>${rows.join('')}</tbody></table>
+  ${all ? '<div class="legend ink"><span><i class="d1"></i>했어요</span><span><i class="d2"></i>조금 했어요</span><span><i class="d3"></i>못 했어요</span><span><i class="d0"></i>표시 안 함</span></div>' : `<div class="legend"><span><i style="background:var(--stamp)"></i>했어요</span><span><i style="box-shadow:inset 0 0 0 2px var(--stamp)"></i>조금 했어요</span><span><i style="background:#c8d1df"></i>못 했어요</span></div>`}</div><p class="sub" style="margin-top:6px">날짜를 누르면 그날로 가서 고칠 수 있어요.</p></section>
   ${notes.length && T >= p.start ? `<section class="box"><h2>한 주에 한 줄</h2>${notes.join('')}</section>` : ''}
   <button class="btn full" data-a="tab" data-v="result">방학 기록 한 장으로 보기</button></main>${tabs('log')}`;
 };
@@ -260,7 +267,7 @@ function drawPanel() {
   <p class="sub">${k ? '시간을 바꾸거나 다른 일을 고르면 바로 바뀌어요.' : !D.day.b.length ? '잠자는 시간부터 넣어 볼까요? 시간을 맞추고 ‘잠자기’를 눌러요.' : '한 칸은 30분이에요. 더 길게 하려면 계획표를 끌거나 ‘끝’ 시각을 바꾸고, 할 일을 눌러요.'}</p>
   <div class="two" style="margin-top:12px"><label class="f"><b>시작</b><select id="ts">${Array.from({ length: 48 }, (_, i) => `<option value="${i}" ${i === S.s ? 'selected' : ''}>${Day.time(i)}</option>`).join('')}</select></label>
   <label class="f"><b>끝</b><select id="tn">${Array.from({ length: 48 }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === S.n ? 'selected' : ''}>${Day.time(S.s + n)} (${Day.span(n)})</option>`).join('')}</select></label></div>
-  ${own.length ? `<p class="f"><b>내 목표</b></p><div class="chips">${own.map((t, i) => chip(t, [6, 2, 3][i])).join('')}</div>` : ''}
+  ${own.length ? `<p class="f"><b>내 목표</b></p><div class="chips">${own.map((t, i) => chip(t, [3, 0, 5][i])).join('')}</div>` : ''}
   <p class="f"><b>할 일</b></p><div class="chips">${C.PRESET.map(x => chip(x[0], x[1])).join('')}</div>
   <div class="row own"><input type="text" id="own" maxlength="${C.MAX.label}" value="${k ? esc(k.t) : ''}" placeholder="직접 쓰기 (예: 피아노 학원)" aria-label="할 일 직접 쓰기" autocomplete="off"><button class="btn" data-a="putown">${k ? '바꾸기' : '넣기'}</button></div>
   ${k ? `<p class="f"><b>색</b></p><div class="chips">${Day.COLOR.map((c, i) => `<button class="sw ${k.c === i ? 'on' : ''}" style="background:${c}" data-a="color" data-c="${i}" aria-label="색 ${i + 1}" aria-pressed="${k.c === i}"></button>`).join('')}</div>
@@ -298,13 +305,13 @@ function resultCard(p) {
   const [c, x] = canvas(1080, 900 + p.goals.length * (420 + weeks * 44) + weeks * 130);
   let y = text(x, (p.nick ? p.nick + '의 ' : '나의 ') + '겨울방학 기록', 60, 64, 54, '', true, 960);
   y = text(x, md(p.start) + '부터 ' + md(p.end) + '까지' + (T >= p.start && T < p.end ? ' (오늘은 ' + md(T) + ')' : ''), 60, y + 4, 32, '#56617a') + 24;
-  for (const g of p.goals) {
-    x.fillStyle = '#d3dae5'; x.fillRect(60, y, 960, 2); y += 26; const top = y;
+  for (const [gi, g] of p.goals.entries()) {
+    const tint = GOAL[gi][0]; x.fillStyle = '#d3dae5'; x.fillRect(60, y, 960, 2); y += 26; const top = y;
     y = text(x, g.what, 60, y, 30, '#56617a', false, 560); y = text(x, g.act, 60, y, 40, '', true, 560); y = text(x, freqT(g.freq) + (g.when ? ', ' + g.when : ''), 60, y + 2, 30, '#56617a', false, 560);
-    y = text(x, count(p, g, 1) + count(p, g, 2) + '번', 60, y + 8, 76, '#cf3a2b', true);
+    y = text(x, count(p, g, 1) + count(p, g, 2) + '번', 60, y + 8, 76, tint, true);
     if (count(p, g, 2)) y = text(x, '조금 한 날 ' + count(p, g, 2) + '번 포함', 60, y, 28, '#56617a');
     let gy = top + 8;
-    for (let m = C.monday(p.start); m <= p.end; m += 7) { for (let d = m; d < m + 7; d++) { if (d < p.start || d > p.end) continue; const v = mark(p, g, d), cx = 690 + (d - m) * 50, cy = gy + 16; x.beginPath(); x.arc(cx, cy, v === 1 ? 17 : v === 2 ? 14 : 5, 0, 7); if (v === 2) { x.strokeStyle = '#cf3a2b'; x.lineWidth = 5; x.stroke(); } else { x.fillStyle = v === 1 ? '#cf3a2b' : v === 3 ? '#56617a' : '#c3ccda'; x.fill(); } } gy += 44; }
+    for (let m = C.monday(p.start); m <= p.end; m += 7) { for (let d = m; d < m + 7; d++) { if (d < p.start || d > p.end) continue; const v = mark(p, g, d), cx = 690 + (d - m) * 50, cy = gy + 16; x.beginPath(); x.arc(cx, cy, v === 1 ? 17 : v === 2 ? 14 : 5, 0, 7); if (v === 2) { x.strokeStyle = tint; x.lineWidth = 5; x.stroke(); } else { x.fillStyle = v === 1 ? tint : v === 3 ? '#56617a' : '#c3ccda'; x.fill(); } } gy += 44; }
     y = Math.max(y, gy) + 26;
   }
   const ns = Object.keys(p.notes).filter(k => p.notes[k]).sort((a, b) => a - b);
@@ -358,12 +365,12 @@ const A = {
   finish() {
     if (!D.day.b.length) return toast('하루 계획표에 할 일을 하나라도 넣어 주세요.');
     D.nick = D.nick.trim(); D.hard = D.hard.trim(); D.goals.forEach(g => { for (const k of ['what', 'act', 'when']) g[k] = g[k].trim(); });
-    if (D.id) { const p = ST.plans[D.id]; Object.assign(p, clone(D)); p.goals.forEach(g => p.marks[g.id] = p.marks[g.id] || {}); save(p); UI.goal = 0; go(PHONE || C.today() >= p.start ? 'today' : 'send'); return toast('고친 계획을 저장했어요.'); }
+    if (D.id) { const p = ST.plans[D.id]; Object.assign(p, clone(D)); p.goals.forEach(g => p.marks[g.id] = p.marks[g.id] || {}); save(p); UI.goal = -1; go(PHONE || C.today() >= p.start ? 'today' : 'send'); return toast('고친 계획을 저장했어요.'); }
     const p = Object.assign(clone(D), { id: rnd(24) || 1, marks: {}, notes: {} }); p.goals.forEach(g => p.marks[g.id] = {}); save(p); drop(); go(PHONE ? 'ready' : 'send');
   },
   edit() { const p = P(); D = clone({ id: p.id, nick: p.nick, start: p.start, end: p.end, hard: p.hard, next: p.next, goals: p.goals, day: p.day }); UI.step = 1; go('write'); },
   wipe() { if (!arm('wipe')) return; delete ST.plans[ST.cur]; ST.cur = +Object.keys(ST.plans)[0] || 0; write(); syncURL(); go(ST.cur ? 'today' : 'start'); toast('이 기기에서 지웠어요.'); },
-  next() { const k = Object.keys(ST.plans); ST.cur = +k[(k.indexOf(String(ST.cur)) + 1) % k.length]; UI.day = null; UI.goal = 0; UI.prac = {}; write(); syncURL(); go('today'); },
+  next() { const k = Object.keys(ST.plans); ST.cur = +k[(k.indexOf(String(ST.cur)) + 1) % k.length]; UI.day = null; UI.goal = -1; UI.prac = {}; write(); syncURL(); go('today'); },
   tab(b) { if (b.dataset.v === 'today') UI.day = null; go(b.dataset.v); },
   day(b) { UI.day += +b.dataset.n; UI.fresh = ''; render(); },
   pick(b) { UI.day = +b.dataset.d; go('today'); },
