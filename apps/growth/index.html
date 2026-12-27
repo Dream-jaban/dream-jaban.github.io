@@ -96,6 +96,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 td.n{text-align:right;white-space:nowrap}
 .scroll{overflow-x:auto}
 .pin{-webkit-text-security:disc;letter-spacing:4px}.pin::placeholder{letter-spacing:0}
+#upd{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#FFF1C9;color:#5C4300;padding:8px max(3vw,16px);font-size:15px}#upd span{flex:1 1 200px}#upd .btn{flex:none}#upd+#app .top{top:var(--updh,0px)}
 .demo{background:#FFF1C9;color:#5C4300;padding:6px max(3vw,16px);font-size:14px}
 </style>
 <div id="app"></div>
@@ -379,6 +380,8 @@ const fmtD=s=>{const d=pd(s);return `${d.getMonth()+1}월 ${d.getDate()}일`};
 /* ---------- 상태 ---------- */
 /* 실제로 쓸 때는 DEMO를 false로 바꿔요. 시범 데이터, 시범 안내 띠, PIN 없이 들어가기 버튼이 모두 사라지고 처음 설정 화면부터 시작해요. */
 const DEMO=true;
+/* 공개 사이트에 올릴 때마다 올리고, growth-room/version.json의 v도 똑같이 맞춘다 */
+const VER='2026.12.27.1';
 const KEY='growthRoom.v1';let S,SES=null;
 const blank=()=>({v:8,settings:{className:'5학년 ○반',teacherPin:DEMO?'0000':'',coinRate:10,overCoin:3,sellRate:50,gameCoin:5,gameMax:5,typCoin:5,typMax:5,gameFloor:1,gameSpd:'mid',exEvent:{name:'줄넘기 3분',unit:'개',dir:1},tiers:[8,22,42,68,100],subjects:['국어','수학','사회','과학','영어','음악','미술','체육','실과','도덕'],rules:JSON.parse(JSON.stringify(DEF_RULES)),setup:false},students:[],records:[],coinLog:[],snapshots:[],diary:[],hw:[],hwc:{},notes:[]});
 /* 타자 연습이 생기며 하루 게임 코인을 연산 5 + 타자 5로 나눴다. 예전 기본값(10)이면 한 번만 5로 바꾸고, 선생님이 따로 정한 값은 그대로 둔다 */
@@ -1754,6 +1757,22 @@ async function fbBoot(){let o=fbFromHash()||fbStored();if(!o){S=blank();app.inne
  let ses=null;try{ses=JSON.parse(sessionStorage.getItem(KEY+'.ses')||'null')}catch(e){}
  if(ses&&FB.cls){try{const d=await FB.m.getDoc(fbRef(fbP('sessions',FB.uid)));const v=d.exists()?d.data():null;if(v&&v.role===ses.role&&(v.role==='t'||v.sid===ses.sid)){FB.role=v.role;FB.sid=v.sid||null;SES=ses;fbPost();await new Promise(r=>setTimeout(r,400));fbBuild();fbTeacherChores()}}catch(e){}}
  return true}
+
+/* ---------- 새 판 알림: 같은 폴더의 version.json이 VER보다 새것이면 위에 띠를 보여 준다 ---------- */
+const UPD={v:null,note:[],at:0};
+const verNew=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
+const updPlay=()=>{const g=window.__g&&window.__g();return !!(g&&!g.over)||TY.on()};
+const updText=()=>[...document.querySelectorAll('#app textarea,#app input')].some(e=>!e.readOnly&&!/^(checkbox|radio|hidden|button|submit)$/.test(e.type)&&e.value!==e.defaultValue);
+async function updCheck(){if(Date.now()-UPD.at<60000)return;UPD.at=Date.now();
+ try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const o=await r.json();if(o&&verNew(o.v,VER)){UPD.v=o.v;UPD.note=Array.isArray(o.note)?o.note:[]}}catch(e){}
+ updShow()}
+function updShow(){let el=document.getElementById('upd');if(!UPD.v||updPlay()){if(el)el.remove();return}
+ if(!el){if(updText())return;el=document.createElement('div');el.id='upd';el.setAttribute('role','status');el.innerHTML='<b>성장 방이 새로워졌어요.</b><span></span><button type="button" class="btn sm">새로 고침</button>';el.querySelector('button').onclick=updGo;app.before(el)}
+ const t=FB.role==='t'?UPD.note.join(' '):'',n=el.querySelector('span');if(n.textContent!==t)n.textContent=t;document.body.style.setProperty('--updh',el.offsetHeight+'px')}
+async function updGo(){if(FB.pend){alert('아직 저장하는 중이에요. 잠시 뒤에 다시 눌러 주세요.');return}
+ if(updText()&&!confirm('쓰던 글이 있어요. 새로 고치면 사라져요. 그래도 새로 고칠까요?'))return;
+ this.disabled=true;try{await fetch(location.pathname,{cache:'reload'})}catch(e){}location.reload()}
+if(!DEMO&&/^http/.test(location.protocol)){updCheck();setInterval(updCheck,600000);setInterval(updShow,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()})}
 
 (async()=>{if(!DEMO){if(!await fbBoot())return;render();return}
 load();if(!S.notes)S.notes=[];if(!S.settings.since){const ds=S.records.map(r=>r.date).sort();S.settings.since=ds[0]||today()}migTyp(S.settings);if(DEMO&&!S.settings.rqh){S.settings.rq='시범판 질문이에요. 답은 성장방';shaS('q:'+normA('성장방')).then(h=>{S.settings.rqh=h;save()})}syncDil();try{const t=sessionStorage.getItem(KEY+'.ses');if(t)SES=JSON.parse(t)}catch(e){}
