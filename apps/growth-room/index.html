@@ -381,7 +381,7 @@ const fmtD=s=>{const d=pd(s);return `${d.getMonth()+1}월 ${d.getDate()}일`};
 /* 실제로 쓸 때는 DEMO를 false로 바꿔요. 시범 데이터, 시범 안내 띠, PIN 없이 들어가기 버튼이 모두 사라지고 처음 설정 화면부터 시작해요. */
 const DEMO=false;
 /* 공개 사이트에 올릴 때마다 올리고, growth-room/version.json의 v도 똑같이 맞춘다 */
-const VER='2026.12.27.3';
+const VER='2026.12.27.4';
 const KEY='growthRoom.v1';let S,SES=null;
 const blank=()=>({v:8,settings:{className:'5학년 ○반',teacherPin:DEMO?'0000':'',coinRate:10,overCoin:3,sellRate:50,gameCoin:5,gameMax:5,typCoin:5,typMax:5,gameFloor:1,gameSpd:'mid',exEvent:{name:'줄넘기 3분',unit:'개',dir:1},tiers:[8,22,42,68,100],subjects:['국어','수학','사회','과학','영어','음악','미술','체육','실과','도덕'],rules:JSON.parse(JSON.stringify(DEF_RULES)),setup:false},students:[],records:[],coinLog:[],snapshots:[],diary:[],hw:[],hwc:{},notes:[]});
 /* 공유판: 이미 쓰는 반의 연산 게임 코인은 그대로 두고 타자 연습 코인만 더한다(새로 만드는 반은 연산 5 + 타자 5) */
@@ -1623,7 +1623,7 @@ function fbPost(){fbStopPost();const L=FB.post,m=FB.m;
   fbListen(L,fbCol(fbP('hw')),false,fbPut);fbListen(L,fbRef(fbP('meta','hwc')),true,fbPut)}}
 /* 세션: 이 브라우저(익명 계정)가 지금 누구로 들어와 있는지 서버에 남겨요. 규칙이 이걸 보고 읽기·쓰기를 허락해요 */
 async function fbSession(d){await FB.m.setDoc(fbRef(fbP('sessions',FB.uid)),{...d,at:Date.now()})}
-function fbEnter(role,sid){FB.role=role;FB.sid=sid||null;SES=role==='t'?{role:'t'}:{role:'s',sid};TAB=role==='t'?'today':'room';keep();fbPost();fbApply()}
+function fbEnter(role,sid){FB.role=role;FB.sid=sid||null;SES=role==='t'?{role:'t'}:{role:'s',sid};TAB=role==='t'?'today':'room';keep();fbPost();/* 엔터로 들어오면 커서가 비밀번호 칸에 남아 fbApply가 화면을 그리지 않는다 */document.activeElement?.blur?.();fbApply()}
 async function fbLeave(){fbStopPost();FB.role=null;FB.sid=null;try{await FB.m.deleteDoc(fbRef(fbP('sessions',FB.uid)))}catch(e){}fbApply()}
 function fbLost(){fbStopPost();FB.role=null;SES=null;keep();fbApply()}
 /* 선생님 화면에서만 하는 정리: 숙제 성실 점수, 지난달 앨범, 처음 접속 닫기 */
@@ -1644,7 +1644,7 @@ async function fbLock(key,d){try{await FB.m.setDoc(fbRef(fbP('locks',key)),d)}ca
 /* 처음 설정: 반 문서 + 비밀 문서 + 선생님 세션을 한 번에 만들어요 */
 async function fbCreateClass(pin){const st=S.settings,sec={tph:await shaS('t:'+pin),rqh:st.rqh||'',rch:st.rch||''};delete st.teacherPin;delete st.rqh;delete st.rch;
  FB.role='t';const want=fbDocs(),b=FB.m.writeBatch(FB.db);b.set(fbRef(fbP()),want.get(fbP()));b.set(fbRef(fbP('secret','main')),sec);b.set(fbRef(fbP('sessions',FB.uid)),{role:'t',h:sec.tph,at:Date.now()});await b.commit();
- FB.cache.set(fbP(),want.get(fbP()));FB.shadow.set(fbP(),JSON.stringify(want.get(fbP())));FB.cls=true;fbEnter('t');fbSync()}
+ FB.cache.set(fbP(),want.get(fbP()));FB.shadow.set(fbP(),fbKey(want.get(fbP())));FB.cls=true;fbEnter('t');fbSync()}
 
 /* ---------- 연결 화면 ---------- */
 const FB_RULES=`rules_version = '2';
