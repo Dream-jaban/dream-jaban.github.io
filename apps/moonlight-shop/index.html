@@ -92,6 +92,7 @@ div.tk.x{font-size:calc(var(--h)*.5);color:#8593a8}
 .sheet .btn.w,.sheet input,.sheet .marks button:not(.ok){background:#fffaf0}.sheet .btn.w:hover:not(:disabled){background:#ffe9a8}
 .q{flex:1;min-height:0;display:flex;align-items:center;overflow:hidden}
 .q div{width:100%;font-weight:700;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.q table{border-collapse:collapse;margin:.3em auto;font-size:.82em;line-height:1.25;white-space:nowrap}.q th,.q td{border:3px solid var(--ink);padding:.18em .55em;text-align:center;background:#fffdf6}.q th{background:#f0dba4;font-weight:700}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:21px;font-weight:700;padding-bottom:5px}
 .foot>div{display:flex;gap:12px}
 .near{display:flex;align-items:center;gap:6px;margin:0;padding:8px 0;border-top:3px solid var(--ink)}.near span{flex:1;white-space:nowrap}.near button{font:inherit;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:9px;padding:1px 7px;cursor:pointer}.near button[aria-pressed=true]{background:var(--yel)}
@@ -849,7 +850,7 @@ const SAMPLE={name:'예시: 다각형의 둘레와 넓이',qs:[
 ['둘레가 24cm이고 가로가 세로의 2배인 직사각형의 넓이는 몇 cm²인가요?','32cm²','어려움']
 ].map(([q,a,d])=>({q,a,d}))};
 // 처음 여는 브라우저에 들어 있는 문제 묶음. math-sets/의 파일을 build.py가 넣는다
-const PACK=[{"name": "5학년 평균과 가능성", "qs": [{"q": "5, 7, 9의 평균을 구하세요.", "a": "7", "d": "쉬움", "note": "(5+7+9)÷3=7"}, {"q": "책을 3일 동안 12쪽, 15쪽, 18쪽 읽었습니다. 하루에 평균 몇 쪽을 읽었나요?", "a": "15쪽", "d": "쉬움", "note": "45÷3=15"}, {"q": "고리 던지기를 4번 했더니 고리가 4개, 6개, 3개, 7개 걸렸습니다. 걸린 고리는 평균 몇 개인가요?", "a": "5개", "d": "쉬움", "note": "20÷4=5"}, {"q": "네 모둠이 모은 병뚜껑은 모두 48개입니다. 한 모둠이 평균 몇 개를 모았나요?", "a": "12개", "d": "쉬움", "note": "48÷4=12"}, {"q": "네 수 8, 8, 8, 8의 평균은 얼마인가요?", "a": "8", "d": "쉬움", "note": "모두 같은 수이면 평균도 그 수예요."}, {"q": "세 친구의 키를 모두 더하면 435cm입니다. 세 친구의 평균 키는 몇 cm인가요?", "a": "145cm", "d": "쉬움", "note": "435÷3=145"}, {"q": "내일 해가 서쪽에서 뜰 가능성을 말로 나타내세요.", "a": "불가능하다", "d": "쉬움", "note": "해는 동쪽에서 떠요."}, {"q": "동전 한 개를 던질 때 숫자 면이 나올 가능성을 말로 나타내세요.", "a": "반반이다", "d": "쉬움", "note": "나올 수 있는 면은 숫자 면과 그림 면 두 가지예요."}, {"q": "오늘이 월요일일 때 내일이 화요일일 가능성을 말로 나타내세요.", "a": "확실하다", "d": "쉬움", "note": "월요일 다음 날은 언제나 화요일이에요."}, {"q": "일이 일어날 가능성이 '불가능하다'일 때, 이 가능성을 수로 나타내세요.", "a": "0", "d": "쉬움", "note": "불가능하다는 0, 반반이다는 1/2, 확실하다는 1이에요."}, {"q": "빨간 공만 5개 들어 있는 주머니에서 공을 한 개 꺼냅니다. 꺼낸 공이 빨간 공일 가능성을 수로 나타내세요.", "a": "1", "d": "쉬움", "note": "빨간 공만 있으니 확실해요."}, {"q": "흰 바둑돌 2개와 검은 바둑돌 2개가 들어 있는 통에서 바둑돌을 한 개 꺼냅니다. 꺼낸 바둑돌이 검은색일 가능성을 수로 나타내세요.", "a": "1/2", "d": "쉬움", "note": "4개 가운데 2개가 검은색이에요."}, {"q": "줄넘기를 민호는 45번, 52번, 38번, 61번 했고, 지아는 47번, 55번, 51번 했습니다. 평균이 더 높은 사람은 누구인가요?", "a": "지아", "d": "보통", "note": "민호 196÷4=49번, 지아 153÷3=51번. 횟수의 합만 비교하면 안 돼요."}, {"q": "수학 단원 평가를 4번 보았더니 평균이 85점이었습니다. 네 점수의 합은 몇 점인가요?", "a": "340점", "d": "보통", "note": "85×4=340"}, {"q": "도서관에 간 학생이 월요일 24명, 화요일 31명, 수요일 28명, 금요일 27명입니다. 월요일부터 금요일까지 하루 평균이 28명일 때 목요일에 간 학생은 몇 명인가요?", "a": "30명", "d": "보통", "note": "28×5=140, 140-(24+31+28+27)=30"}, {"q": "지우는 2주일 동안 하루에 평균 35분씩 운동했습니다. 운동한 시간은 모두 몇 시간 몇 분인가요?", "a": "8시간 10분", "d": "보통", "note": "35×14=490분. 60분은 1시간이에요."}, {"q": "다섯 명이 귤을 평균 4개씩 가지고 있습니다. 선생님이 이 다섯 명에게 귤을 모두 합해 10개 더 주면, 한 명이 가진 귤은 평균 몇 개가 되나요?", "a": "6개", "d": "보통", "note": "(4×5+10)÷5=6. 10개를 다섯 명이 나누면 평균이 2개 늘어요."}, {"q": "주사위를 한 번 굴릴 때 짝수의 눈이 나올 가능성을 수로 나타내세요.", "a": "1/2", "d": "보통", "note": "1부터 6까지 가운데 짝수는 2, 4, 6으로 절반이에요."}, {"q": "똑같이 8칸으로 나눈 회전판에서 6칸은 빨간색, 2칸은 파란색입니다. 화살이 빨간색에 멈출 가능성을 말로 나타내세요.", "a": "~일 것 같다", "d": "보통", "note": "절반인 4칸보다 많지만 8칸 모두는 아니에요."}, {"q": "일어날 가능성이 큰 것부터 차례로 기호를 쓰세요.\n㉠ 주사위를 굴려 7의 눈이 나온다.\n㉡ 동전을 던져 그림 면이 나온다.\n㉢ 파란 구슬만 든 주머니에서 꺼낸 구슬이 파란색이다.", "a": "㉢, ㉡, ㉠", "d": "보통", "note": "㉢은 1, ㉡은 1/2, ㉠은 0이에요."}, {"q": "1부터 8까지의 수가 하나씩 적힌 카드 8장에서 한 장을 뽑습니다. 8의 약수가 나올 가능성을 수로 나타내고, 그렇게 생각한 까닭을 쓰세요.", "a": "1/2\n까닭: 카드 8장 가운데 8의 약수가 1, 2, 4, 8로 4장(절반)이라고 쓰면 정답", "d": "보통", "note": "약수는 5학년 1학기에 배웠어요."}, {"q": "평균이 10인 서로 다른 세 수를 두 가지 찾아 쓰세요.", "a": "합이 30인 서로 다른 세 수이면 정답\n예: 9, 10, 11 / 5, 10, 15", "d": "보통", "note": "10×3=30이니 합이 30이면 돼요."}, {"q": "일어날 가능성이 '반반이다'인 일을 두 가지 쓰세요.", "a": "일어나는 경우와 일어나지 않는 경우가 똑같으면 정답\n예: 주사위를 굴려 홀수의 눈이 나온다. / 동전을 던져 그림 면이 나온다.", "d": "보통", "note": "결과가 두 가지라고 모두 반반은 아니에요. '내일 비가 온다'는 정답이 아니에요."}, {"q": "네 수 6, 8, 10, 12를 모두 같게 만들려고 합니다. 12에서 얼마를 덜어 6에 주어야 하나요?", "a": "3", "d": "보통", "note": "12-3=9, 6+3=9예요. 10에서 1을 덜어 8에 주면 네 수가 모두 9가 돼요. 이 9가 평균이에요."}, {"q": "다섯 명의 제기차기 기록은 평균 12번이었습니다. 한 명이 더 와서 제기를 찼더니 여섯 명의 평균이 13번이 되었습니다. 새로 온 사람은 제기를 몇 번 찼나요?", "a": "18번", "d": "어려움", "note": "여섯 명의 합 13×6=78, 다섯 명의 합 12×5=60, 78-60=18"}, {"q": "줄넘기를 남학생 12명은 평균 50번, 여학생 8명은 평균 60번 했습니다. 20명 전체의 평균은 몇 번인가요?", "a": "54번", "d": "어려움", "note": "(50×12+60×8)÷20=1080÷20=54. 사람 수가 달라서 50과 60의 한가운데인 55가 아니에요."}, {"q": "1, 2, 3, 4, 5처럼 이어진 자연수 5개가 있습니다. 이 다섯 수의 평균이 20일 때 가장 작은 수와 가장 큰 수의 곱을 구하세요.", "a": "396", "d": "어려움", "note": "이어진 다섯 수의 평균은 가운데 수예요. 18부터 22까지이니 18×22=396"}, {"q": "직사각형 ㉮, ㉯, ㉰의 넓이의 평균은 40cm²입니다.\n㉮: 가로 6cm, 세로 5cm\n㉯: 가로 9cm, 세로 4cm\n㉰: 가로 9cm\n직사각형 ㉰의 세로는 몇 cm인가요?", "a": "6cm", "d": "어려움", "note": "세 넓이의 합은 40×3=120, ㉰의 넓이는 120-30-36=54, 세로는 54÷9=6이에요. 직사각형의 넓이는 5학년 1학기에 배웠어요."}, {"q": "주머니에 빨간 공 2개, 파란 공 5개, 노란 공 1개가 있습니다. 꺼낸 공이 빨간 공일 가능성이 1/2이 되게 하려면 빨간 공을 몇 개 더 넣어야 하나요? 까닭도 쓰세요.", "a": "4개\n까닭: 빨간 공이 아닌 공이 6개이니 빨간 공도 6개여야 한다고 쓰면 정답", "d": "어려움", "note": "전체 8개의 절반인 4개로 맞추면 틀려요. 공을 넣으면 전체 수도 늘어나요."}, {"q": "5일 동안 버스를 기다린 시간이 5분, 7분, 6분, 8분, 34분이었습니다. 가온이는 평균이 12분이니 '보통 12분쯤 기다린다'고 말했습니다. 이 말이 알맞은지 판단하고 까닭을 쓰세요.", "a": "알맞지 않다\n까닭: 34분인 하루 때문에 평균이 커졌고, 다른 4일은 모두 8분 이하로 기다렸다는 뜻이 들어가면 정답", "d": "어려움", "note": "60÷5=12로 평균은 맞아요. 하지만 자료 하나가 아주 크면 평균이 보통의 모습을 보여 주지 못해요."}]}];
+const PACK=[{"name": "5학년 평균과 가능성", "qs": [{"q": "5, 7, 9의 평균을 구하세요.", "a": "7", "d": "쉬움", "note": "(5+7+9)÷3=7"}, {"q": "지우가 읽은 쪽수를 나타낸 표입니다. 하루에 평균 몇 쪽을 읽었나요?\n요일 | 월 | 화 | 수\n쪽수(쪽) | 12 | 15 | 18", "a": "15쪽", "d": "쉬움", "note": "45÷3=15"}, {"q": "고리 던지기에서 걸린 고리의 수를 나타낸 표입니다. 걸린 고리는 평균 몇 개인가요?\n회 | 1회 | 2회 | 3회 | 4회\n고리 수(개) | 4 | 6 | 3 | 7", "a": "5개", "d": "쉬움", "note": "20÷4=5"}, {"q": "네 모둠이 모은 병뚜껑은 모두 48개입니다. 한 모둠이 평균 몇 개를 모았나요?", "a": "12개", "d": "쉬움", "note": "48÷4=12"}, {"q": "네 수 8, 8, 8, 8의 평균은 얼마인가요?", "a": "8", "d": "쉬움", "note": "모두 같은 수이면 평균도 그 수예요."}, {"q": "세 친구의 키를 모두 더하면 435cm입니다. 세 친구의 평균 키는 몇 cm인가요?", "a": "145cm", "d": "쉬움", "note": "435÷3=145"}, {"q": "내일 해가 서쪽에서 뜰 가능성을 말로 나타내세요.", "a": "불가능하다", "d": "쉬움", "note": "해는 동쪽에서 떠요."}, {"q": "동전 한 개를 던질 때 숫자 면이 나올 가능성을 말로 나타내세요.", "a": "반반이다", "d": "쉬움", "note": "나올 수 있는 면은 숫자 면과 그림 면 두 가지예요."}, {"q": "오늘이 월요일일 때 내일이 화요일일 가능성을 말로 나타내세요.", "a": "확실하다", "d": "쉬움", "note": "월요일 다음 날은 언제나 화요일이에요."}, {"q": "일이 일어날 가능성이 '불가능하다'일 때, 이 가능성을 수로 나타내세요.", "a": "0", "d": "쉬움", "note": "불가능하다는 0, 반반이다는 1/2, 확실하다는 1이에요."}, {"q": "빨간 공만 5개 들어 있는 주머니에서 공을 한 개 꺼냅니다. 꺼낸 공이 빨간 공일 가능성을 수로 나타내세요.", "a": "1", "d": "쉬움", "note": "빨간 공만 있으니 확실해요."}, {"q": "흰 바둑돌 2개와 검은 바둑돌 2개가 들어 있는 통에서 바둑돌을 한 개 꺼냅니다. 꺼낸 바둑돌이 검은색일 가능성을 수로 나타내세요.", "a": "1/2", "d": "쉬움", "note": "4개 가운데 2개가 검은색이에요."}, {"q": "줄넘기 기록을 나타낸 표입니다. 지아는 3회까지만 했습니다. 평균이 더 높은 사람은 누구인가요?\n회 | 1회 | 2회 | 3회 | 4회\n민호(번) | 45 | 52 | 38 | 61\n지아(번) | 47 | 55 | 51 | -", "a": "지아", "d": "보통", "note": "민호 196÷4=49번, 지아 153÷3=51번. 횟수의 합만 비교하면 안 돼요."}, {"q": "수학 단원 평가를 4번 보았더니 평균이 85점이었습니다. 네 점수의 합은 몇 점인가요?", "a": "340점", "d": "보통", "note": "85×4=340"}, {"q": "도서관에 간 학생 수를 나타낸 표입니다. 5일 동안의 평균이 28명일 때, 목요일에 간 학생은 몇 명인가요?\n요일 | 월 | 화 | 수 | 목 | 금\n학생 수(명) | 24 | 31 | 28 | ? | 27", "a": "30명", "d": "보통", "note": "28×5=140, 140-(24+31+28+27)=30"}, {"q": "지우는 2주일 동안 하루에 평균 35분씩 운동했습니다. 운동한 시간은 모두 몇 시간 몇 분인가요?", "a": "8시간 10분", "d": "보통", "note": "35×14=490분. 60분은 1시간이에요."}, {"q": "다섯 명이 귤을 평균 4개씩 가지고 있습니다. 다섯 명이 귤 10개를 더 받으면, 한 명이 가진 귤은 평균 몇 개가 되나요?", "a": "6개", "d": "보통", "note": "(4×5+10)÷5=6. 10개를 다섯 명이 나누면 평균이 2개 늘어요."}, {"q": "주사위를 한 번 굴릴 때 짝수의 눈이 나올 가능성을 수로 나타내세요.", "a": "1/2", "d": "보통", "note": "1부터 6까지 가운데 짝수는 2, 4, 6으로 절반이에요."}, {"q": "똑같이 8칸으로 나눈 회전판에서 6칸은 빨간색, 2칸은 파란색입니다. 화살이 빨간색에 멈출 가능성을 말로 나타내세요.", "a": "~일 것 같다", "d": "보통", "note": "절반인 4칸보다 많지만 8칸 모두는 아니에요."}, {"q": "일어날 가능성이 큰 것부터 차례로 기호를 쓰세요.\n㉠ 주사위를 굴려 7의 눈이 나온다.\n㉡ 동전을 던져 그림 면이 나온다.\n㉢ 파란 구슬만 든 주머니에서 꺼낸 구슬이 파란색이다.", "a": "㉢, ㉡, ㉠", "d": "보통", "note": "㉢은 1, ㉡은 1/2, ㉠은 0이에요."}, {"q": "1부터 8까지의 수가 하나씩 적힌 카드 8장에서 한 장을 뽑습니다. 8의 약수가 나올 가능성을 수로 나타내고, 그렇게 생각한 까닭을 쓰세요.", "a": "1/2\n까닭: 카드 8장 가운데 8의 약수가 1, 2, 4, 8로 4장(절반)이라고 쓰면 정답", "d": "보통", "note": "약수는 5학년 1학기에 배웠어요."}, {"q": "평균이 10인 서로 다른 세 수를 두 가지 찾아 쓰세요.", "a": "합이 30인 서로 다른 세 수이면 정답\n예: 9, 10, 11 / 5, 10, 15", "d": "보통", "note": "10×3=30이니 합이 30이면 돼요."}, {"q": "일어날 가능성이 '반반이다'인 일을 두 가지 쓰세요.", "a": "일어나는 경우와 일어나지 않는 경우가 똑같으면 정답\n예: 주사위를 굴려 홀수의 눈이 나온다. / 동전을 던져 그림 면이 나온다.", "d": "보통", "note": "결과가 두 가지라고 모두 반반은 아니에요. '내일 비가 온다'는 정답이 아니에요."}, {"q": "네 수 6, 8, 10, 12를 모두 같게 만들려고 합니다. 12에서 얼마를 덜어 6에 주어야 하나요?", "a": "3", "d": "보통", "note": "12-3=9, 6+3=9예요. 10에서 1을 덜어 8에 주면 네 수가 모두 9가 돼요. 이 9가 평균이에요."}, {"q": "다섯 명의 제기차기 기록은 평균 12번이었습니다. 한 명이 더 와서 제기를 찼더니 여섯 명의 평균이 13번이 되었습니다. 새로 온 사람은 제기를 몇 번 찼나요?", "a": "18번", "d": "어려움", "note": "여섯 명의 합 13×6=78, 다섯 명의 합 12×5=60, 78-60=18"}, {"q": "남학생과 여학생의 줄넘기 기록을 나타낸 표입니다. 20명 전체의 평균은 몇 번인가요?\n구분 | 남학생 | 여학생\n학생 수(명) | 12 | 8\n평균(번) | 50 | 60", "a": "54번", "d": "어려움", "note": "(50×12+60×8)÷20=1080÷20=54. 사람 수가 달라서 50과 60의 한가운데인 55가 아니에요."}, {"q": "1, 2, 3, 4, 5처럼 이어진 자연수 5개가 있습니다. 이 다섯 수의 평균이 20일 때 가장 작은 수와 가장 큰 수의 곱을 구하세요.", "a": "396", "d": "어려움", "note": "이어진 다섯 수의 평균은 가운데 수예요. 18부터 22까지이니 18×22=396"}, {"q": "직사각형 ㉮, ㉯, ㉰의 넓이의 평균은 40cm²입니다. 직사각형 ㉰의 세로는 몇 cm인가요?\n직사각형 | ㉮ | ㉯ | ㉰\n가로(cm) | 6 | 9 | 9\n세로(cm) | 5 | 4 | ?", "a": "6cm", "d": "어려움", "note": "세 넓이의 합은 40×3=120, ㉰의 넓이는 120-30-36=54, 세로는 54÷9=6이에요. 직사각형의 넓이는 5학년 1학기에 배웠어요."}, {"q": "주머니에 든 공의 수를 나타낸 표입니다. 꺼낸 공이 빨간 공일 가능성이 1/2이 되게 하려면 빨간 공을 몇 개 더 넣어야 하나요? 까닭도 쓰세요.\n색깔 | 빨간색 | 파란색 | 노란색\n공의 수(개) | 2 | 5 | 1", "a": "4개\n까닭: 빨간 공이 아닌 공이 6개이니 빨간 공도 6개여야 한다고 쓰면 정답", "d": "어려움", "note": "전체 8개의 절반인 4개로 맞추면 틀려요. 공을 넣으면 전체 수도 늘어나요."}, {"q": "버스를 기다린 시간을 나타낸 표입니다. 가온이는 평균이 12분이니 '보통 12분쯤 기다린다'고 말했습니다. 이 말이 알맞은지 판단하고 까닭을 쓰세요.\n요일 | 월 | 화 | 수 | 목 | 금\n시간(분) | 5 | 7 | 6 | 8 | 34", "a": "알맞지 않다\n까닭: 34분인 하루 때문에 평균이 커졌고, 다른 4일은 모두 8분 이하로 기다렸다는 뜻이 들어가면 정답", "d": "어려움", "note": "60÷5=12로 평균은 맞아요. 하지만 자료 하나가 아주 크면 평균이 보통의 모습을 보여 주지 못해요."}]}];
 const MAXQ=60;
 
 /* ── 저장 ───────────────────────── */
@@ -865,6 +866,11 @@ const saveSets=()=>{store.set('sets',sets);store.set('cur',cur);store.set('teams
 /* ── 도우미 ───────────────────────── */
 const $=s=>document.querySelector(s),stage=$('#stage');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// 문제 글. 칸을 |로 나눈 줄이 두 줄 넘게 이어지면 표로 보여 준다. 첫 줄과 첫 칸은 제목 칸이다
+const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+function rich(s){const L=String(s).split('\n'),out=[];for(let i=0;i<L.length;){let j=i;while(j<L.length&&L[j].includes('|'))j++;
+  if(j-i>1){const R=L.slice(i,j).filter(l=>!/^[\s|:-]+$/.test(l)).map(cells),n=Math.max(...R.map(r=>r.length));out.push(`<table>${R.map((r,y)=>`<tr>${Array.from({length:n},(_,x)=>{const t=y&&x?'td':'th';return `<${t}>${esc(r[x]??'')}</${t}>`}).join('')}</tr>`).join('')}</table>`);i=j}
+  else out.push(`<p>${esc(L[i++])||'&nbsp;'}</p>`)}return out.join('')}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const usable=()=>sets[cur].qs.filter(q=>q.q.trim()&&q.a.trim());
 const nm=i=>`${i+1}모둠`;
@@ -933,27 +939,31 @@ const snd=Object.fromEntries(['rip','good','bad','win','oh','grab','splash','run
 snd.open=()=>{ring('pop',0,.5);ring('shine',.18)};
 
 /* ── 게임 진행 ─────────────────────────
-   S.phase: (draw →) board → question → answer → (nobox | box → target → result) → board … → end
+   S.phase: (draw →) board → question → answer → (nobox | (relay →) box → target → result) → board … → end
+   고른 모둠이 틀리면 맞힌 모둠 가운데 하나(S.heir)를 룰렛으로 뽑아 상자를 넘긴다(relay). 하나뿐이면 룰렛 없이 넘기고, 아무도 못 맞혔을 때만 nobox다.
    점수는 상자를 열거나 모둠을 고르는 순간 정해지고, 3D 장면(scene/)은 S.from에서 S.score로 바뀌는 모습을 보여 주기만 한다. */
 function newGame(){
   const qs=usable();if(qs.length<T)return;
   const n=qs.length,deck=[];Object.entries(counts(n)).forEach(([k,c])=>{for(let i=0;i<c;i++)deck.push(k)});
   S={v:1,name:sets[cur].name,T,n,qs:qs.map(q=>({q:q.q.trim(),a:q.a.trim(),d:q.d,note:(q.note||'').trim()})),order:shuffle([...Array(n).keys()]),fx:shuffle(deck),amt:Array.from({length:n},drawAmount),
-    score:Array(T).fill(0),lots:[],dice:Array.from({length:n%T},Math.random),shield:Array(T).fill(false),label:{},turn:0,phase:'board',at:-1,ok:[],delta:{},target:-1,msg:''};
+    score:Array(T).fill(0),lots:[],dice:Array.from({length:n%T},Math.random),rd:Array.from({length:n},Math.random),heir:-1,shield:Array(T).fill(false),label:{},turn:0,phase:'board',at:-1,ok:[],delta:{},target:-1,msg:''};
   hist=[];zkey='';view='game';modal=null;store.set('game',S);render()}
 const rounds=()=>Math.floor(S.n/S.T)*S.T;
 // 모둠 수로 나누고 남는 문제는 보너스 문제다. 고를 모둠을 뽑고(draw), 그다음은 다른 문제와 같다.
 const bonus=()=>S.turn>=rounds();
-const picker=()=>bonus()?(S.lots||[])[S.turn-rounds()]??-1:S.turn%S.T;
-// 1등은 1, 꼴찌는 2의 비율로 뽑힌다. 점수가 같으면 비율도 같고, 이미 뽑힌 모둠은 빠진다
-function odds(){const k=S.turn-rounds(),out=(S.lots||[]).slice(0,k),w=S.score.map((v,i)=>{if(out.includes(i))return 0;let up=0,eq=0;S.score.forEach(x=>{if(x>v)up++;else if(x===v)eq++});return 1+(up+(eq-1)/2)/(S.T-1)}),t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t)}
+// 지금 화면의 주인: 상자를 넘겨받은 모둠이 있으면 그 모둠, 없으면 번호를 고른 모둠
+const heir=()=>S.heir??-1;
+const picker=()=>heir()>=0?heir():bonus()?(S.lots||[])[S.turn-rounds()]??-1:S.turn%S.T;
+// 1등은 1, 꼴찌는 2의 비율로 뽑힌다. 점수가 같으면 비율도 같고, 룰렛에 없는 모둠은 빠진다
+function odds(){const L=inWheel(),w=S.score.map((v,i)=>{if(!L.includes(i))return 0;let up=0,eq=0;S.score.forEach(x=>{if(x>v)up++;else if(x===v)eq++});return 1+(up+(eq-1)/2)/(S.T-1)}),t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t)}
 let spin=null; // 뽑는 중이면 {a: 룰렛이 돌아간 각도}
-const inWheel=()=>{const out=(S.lots||[]).slice(0,S.turn-rounds());return S.score.map((_,i)=>i).filter(i=>!out.includes(i))}; // 이미 뽑힌 모둠은 룰렛에서 빠진다
+const lot=x=>{const o=odds();let i=0;while(i<S.T-1&&(x-=o[i])>=0)i++;while(!o[i])i--;return i};
+const inWheel=()=>{if(heir()>=0||S.phase==='answer')return S.ok.slice().sort((a,b)=>a-b);const out=(S.lots||[]).slice(0,S.turn-rounds());return S.score.map((_,i)=>i).filter(i=>!out.includes(i))}; // 상자를 넘길 때는 맞힌 모둠만, 보너스 문제에서는 아직 뽑히지 않은 모둠만
 // 뽑힌 모둠이 바늘 아래에 오는 각도. 칸 한가운데에서 조금씩 벗어나게 한다
-function stopAt(){const L=inWheel(),st=360/L.length;return -L.indexOf(picker())*st+(((S.dice?.[S.turn-rounds()]||0)*97)%1-.5)*.7*st}
+function stopAt(){const L=inWheel(),st=360/L.length;return -L.indexOf(picker())*st+(((S.phase==='relay'?S.rd?.[S.at]:S.dice?.[S.turn-rounds()])||0)*97%1-.5)*.7*st}
 function roll(){ // 뽑힌 모둠은 이미 정해졌고, 룰렛은 그 모둠에서 멈춘다. 칸을 지날 때마다 톡 소리가 난다
-  const me=spin={a:0},st=360/inWheel().length,end=360*7+stopAt(),D=5500;let t0,n=0,last=0;render();
-  const step=t=>{if(spin!==me)return;if(view!=='game'||S.phase!=='draw'){spin=null;return}
+  const me=spin={a:0},st=360/inWheel().length,quick=S.phase==='relay',end=360*(quick?4:7)+stopAt(),D=quick?2700:5500;let t0,n=0,last=0;render();
+  const step=t=>{if(spin!==me)return;if(view!=='game'||S.phase!=='draw'&&S.phase!=='relay'){spin=null;return}
     t0??=t;const x=Math.min(1,(t-t0)/D);me.a=end*(1-(1-x)**3.4);const w=$('#whl');if(w)w.style.transform=`rotate(${me.a}deg)`;
     const k=Math.floor(me.a/st+.5);if(k!==n&&t-last>55){ring('tip'+k%4);last=t}n=k;
     if(t-t0>=D+350){spin=null;ring('win');render();return}
@@ -997,18 +1007,20 @@ function ready3(){
 // 장면이 도는 동안 점수판을 조금씩 바꾼다
 function score3(hit){if(view!=='game'||!playing())return;stage.querySelectorAll('.team').forEach((el,i)=>{const [a,b]=teamText(i);el.querySelector('span').innerHTML=a;el.querySelector('strong').innerHTML=b;if(hit.includes(i)){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}})}
 const A={
- pick(i){act(()=>{S.at=i;S.phase='question';S.ok=[];S.delta={};S.target=-1;S.msg='';S.kind='';S.from=null});snd.rip()},
+ pick(i){act(()=>{S.at=i;S.phase='question';S.heir=-1;S.ok=[];S.delta={};S.target=-1;S.msg='';S.kind='';S.from=null});snd.rip()},
  answer(){act(()=>{S.phase='answer'})},
  back(){act(()=>{S.phase='question'})},
  mark(i){S.ok=S.ok.includes(i)?S.ok.filter(x=>x!==i):[...S.ok,i];store.set('game',S);render()},
  all(){S.ok=S.ok.length===S.T?[]:[...Array(S.T).keys()];store.set('game',S);render()},
- draw(){if(S.phase!=='draw'||picker()>=0)return;act(()=>{const k=S.turn-rounds(),o=odds();let x=(S.dice||=[])[k]??=Math.random(),i=0;while(i<S.T-1&&(x-=o[i])>=0)i++;while(!o[i])i--;(S.lots||=[])[k]=i;spin={a:0}});roll()},
+ draw(){if(S.phase!=='draw'||picker()>=0)return;act(()=>{const k=S.turn-rounds();(S.lots||=[])[k]=lot((S.dice||=[])[k]??=Math.random());spin={a:0}});roll()},
+ relay(){if(S.phase!=='relay'||spin)return;act(()=>{S.phase='box'})},
  choose(){if(S.phase!=='draw'||spin||picker()<0)return;act(()=>{S.phase='board'})},
  give(){const p=picker();
    act(()=>{S.delta={};S.ok.forEach(i=>add(i,POINT[Q().d]));
      if(S.ok.includes(p))S.phase='box';
-     else{S.label[S.at]=MISS;S.phase='nobox';live3=true}});
-   S.ok.length?snd.good():snd.bad()},
+     else if(!S.ok.length){S.label[S.at]=MISS;S.phase='nobox';live3=true}
+     else{S.heir=lot((S.rd||=[])[S.at]??=Math.random());if(S.ok.length>1){S.phase='relay';spin={a:0}}else S.phase='box'}});
+   if(S.phase==='relay')roll();S.ok.length?snd.good():snd.bad()},
  open(){if(S.phase!=='box')return;act(()=>{let k=S.fx[S.at];const p=picker(),v=S.amt[S.at];S.delta={};S.msg='';snapshot();S.blocked=false;
      if(k==='shield'&&S.shield[p]){k='bonus';S.msg='방패가 이미 있어서 보너스로 바뀌었어요!'}
      S.kind=k;S.label[S.at]=FX[k].n;S.phase=AIM[k]?'target':'result';
@@ -1025,7 +1037,7 @@ const A={
      if(S.kind==='swap'){const a=S.score[p],b=S.score[i];add(p,b-a);add(i,a-b)}});
    if(!Z)S.blocked?ring('clang'):snd[{steal:'grab',attack:'splash',swap:'run'}[S.kind]]()},
  skip(){if(S.phase!=='target')return;act(()=>{S.target=-1;S.phase='result';S.blocked=false;S.delta={};live3=true})},
- next(){if(playing())return;act(()=>{S.turn++;S.delta={};S.at=-1;S.phase=Object.keys(S.label).length>=S.n?'end':bonus()?'draw':'board'});if(S.phase==='end')snd.win()},
+ next(){if(playing())return;act(()=>{S.turn++;S.heir=-1;S.delta={};S.at=-1;S.phase=Object.keys(S.label).length>=S.n?'end':bonus()?'draw':'board'});if(S.phase==='end')snd.win()},
  finish(){modal=null;act(()=>{S.delta={};S.phase='end'});snd.win()}
 };
 
@@ -1041,7 +1053,7 @@ function side(){
     const body=`${cv('char-base',i,1)}<span>${a}</span><strong>${b}</strong>`,c=`class="team${turn?' turn':''}" style="${teamStyle(i)}"`;
     return pickable?`<button ${c} onclick="A.target(${i})">${body}</button>`:`<div ${c}>${body}</div>`}).join('')+'</aside>'}
 const tkc=i=>'k'+[0,1,0,2,0,1,2][i*3%7]; // 메모장마다 정해진 띠 색
-const MISS='못 엶'; // 고른 모둠이 틀려서 상자를 열지 못한 칸. 뽑기판에는 X로 보인다
+const MISS='못 엶'; // 아무도 못 맞혀서 상자를 열지 못한 칸. 뽑기판에는 X로 보인다
 function board(){
   // 메모장이 가장 커지는 줄 수를 고른다. 너비는 높이의 1.05~1.5배
   const W=842,H=512,g=S.n>30?12:20;let best=[0,1];
@@ -1053,9 +1065,9 @@ function board(){
   <div class="grid" style="--w:${w}px;--h:${h}px;--g:${g}px;grid-template-columns:repeat(${best[1]},${w}px)">${Array.from({length:S.n},tk).join('')}</div></section>`}
 const left=()=>`${S.turn-rounds()+1} / ${S.n-rounds()}`;
 function draw(){
-  const p=spin?-1:picker(),a=spin?spin.a:p>=0?stopAt():0;
-  return `<section class="card board"><h2>보너스 문제<small>${left()}</small></h2><div class="draw"><div class="whl"><canvas id="whl" style="transform:rotate(${a}deg)"></canvas><canvas id="rim"></canvas></div>
-  <div>${p>=0?`<div class="got pop">${cv('char-happy',p)}${nm(p)}</div><button class="btn" id="main-btn" onclick="A.choose()">번호 고르기</button>`:`<button class="btn" id="main-btn" onclick="A.draw()" ${spin?'style="visibility:hidden" disabled':''}>뽑기</button>`}</div></div></section>`}
+  const p=spin?-1:picker(),a=spin?spin.a:p>=0?stopAt():0,pass=S.phase==='relay';
+  return `<section class="card board"><h2>${pass?'상자를 받을 모둠':'보너스 문제'}${pass?'':`<small>${left()}</small>`}</h2><div class="draw"><div class="whl"><canvas id="whl" style="transform:rotate(${a}deg)"></canvas><canvas id="rim"></canvas></div>
+  <div>${p>=0?`<div class="got pop">${cv('char-happy',p)}${nm(p)}</div><button class="btn" id="main-btn" onclick="${pass?'A.relay()">상자로 가기':'A.choose()">번호 고르기'}</button>`:pass?'':`<button class="btn" id="main-btn" onclick="A.draw()" ${spin?'style="visibility:hidden" disabled':''}>뽑기</button>`}</div></div></section>`}
 const who=()=>`<span style="${teamStyle(picker())}">${nm(picker())}</span>`;
 const NEXT=()=>{const last=Object.keys(S.label).length>=S.n;return `<button class="btn" id="main-btn" onclick="A.next()">${last?'순위 보기':'뽑기판으로'}</button>`};
 const fx=(pic,t,title,text,btn,cls='',m='')=>`<section class="card fx ${cls}"><div class="pic pop">${cv(pic,t)}</div><div class="txt"><h2 class="${m}">${title}</h2>${text}${btn}</div></section>`;
@@ -1082,22 +1094,23 @@ function done(){
   if(k==='attack')return R(S.got?`${foe} −${S.got}점!`:'깎을 점수가 없어요',`${me}이 ${foe}을 공격했어요.`,'char-shock',t);
   return R('점수를 바꿨다!',`${me}은 ${S.score[p]}점, ${foe}은 ${S.score[t]}점이 됐어요.`)}
 const say=(b,t,cls='')=>`<div class="say" role="status">${b?`<b class="${cls}">${b}</b>`:''}${t?`<span class="${b?'':cls}">${t}</span>`:''}</div>`;
-const LOCKED=['상자가 잠겨 있어요','문제를 맞혀야 열 수 있어요.'];
+const LOCKED=['상자가 잠겨 있어요','문제를 맞힌 모둠이 없어요.'];
+const HEIR=()=>heir()>=0?`상자가 ${nm(heir())}에게!`:'';
 const V3={
  nobox:()=>`<section class="card s3 solo" id="s3">${playing()?'<button class="btn w s skip" onclick="Z.skip()">건너뛰기</button>':say(...LOCKED)+NEXT()}</section>`,
- box:()=>`<section class="card s3 solo" id="s3">${say('',`${nm(picker())}, 상자를 열까요?`)}<div class="two">${OPENPASS()}</div></section>`,
+ box:()=>`<section class="card s3 solo" id="s3">${say(HEIR(),`${nm(picker())}, 상자를 열까요?`)}<div class="two">${OPENPASS()}</div></section>`,
  target:()=>{const c=Z.choosing;return `<section class="card s3" id="s3">${say(goal(),c?`어느 모둠${AIM[S.kind]}? 모둠을 누르세요.`:'',c?'still':'wait')}${c?SKIPSWAP():''}</section>`},
  result:()=>{const solo=AIM[S.kind]&&S.target>=0?'':' solo';if(playing())return `<section class="card s3${solo}" id="s3">${say('',S.msg,'wait')}<button class="btn w s skip" onclick="Z.skip()">건너뛰기</button></section>`;
   const d=done();return `<section class="card s3${solo}" id="s3">${say(d.title,d.text)}${RESULTNEXT()}</section>`}
 };
 const VIEW={
- board,draw,
- question:()=>`<section class="card sheet ${tkc(S.at)}"><div class="top"><span>${S.at+1}번 문제</span>${who()}</div><div class="q" data-fit="64"><div>${esc(Q().q)}</div></div><div class="tbar"><i></i></div><div class="foot tm" id="tm">${tmHtml()}</div></section>`,
+ board,draw,relay:()=>draw(),
+ question:()=>`<section class="card sheet ${tkc(S.at)}"><div class="top"><span>${S.at+1}번 문제</span>${who()}</div><div class="q" data-fit="64"><div>${rich(Q().q)}</div></div><div class="tbar"><i></i></div><div class="foot tm" id="tm">${tmHtml()}</div></section>`,
  answer:()=>`<section class="card sheet ${tkc(S.at)}"><div class="top"><span>${S.at+1}번 정답</span>${who()}</div><div class="ans${Q().note?' sol':''}"><div class="q" data-fit="${Q().note?52:64}"><div>${esc(Q().a)}${Q().note?`<p>${esc(Q().note)}</p>`:''}</div></div><aside>${Q().d}<b>${POINT[Q().d]}점</b></aside></div>
   <div class="marks" style="grid-template-columns:repeat(${S.T<=4?2:S.T<=6?3:4},1fr)">${S.score.map((_,i)=>{const o=S.ok.includes(i);return `<button class="${o?'ok':''}" style="${teamStyle(i)}" aria-pressed="${o}" onclick="A.mark(${i})">${cv(o?'char-happy':'char-base',i,1)}${nm(i)}${o?' 정답':''}</button>`}).join('')}</div>
   <div class="foot"><div><button class="btn w s" onclick="A.back()">문제 다시 보기</button><button class="btn w s" onclick="A.all()">${S.ok.length===S.T?'모두 취소':'모두 정답'}</button></div><span>맞힌 모둠을 누르세요.</span><button class="btn" id="main-btn" onclick="A.give()">점수 주기</button></div></section>`,
  nobox:()=>fx('char-shock',picker(),LOCKED[0],`<p>${LOCKED[1]}</p>`,NEXT(),'dim','m'),
- box:()=>`<section class="card fx"><button class="boxbtn" onclick="A.open()"><img src="${IMG['box-closed']}" alt=""><h2 class="m">${nm(picker())}, 상자를 열까요?</h2></button><div class="two">${OPENPASS()}</div></section>`,
+ box:()=>`<section class="card fx"><button class="boxbtn" onclick="A.open()"><img src="${IMG['box-closed']}" alt=""><h2 class="m">${HEIR()&&HEIR()+'<br>'}${nm(picker())}, 상자를 열까요?</h2></button><div class="two">${OPENPASS()}</div></section>`,
  target:()=>fx('fx-'+S.kind,picker(),goal(),`<p>어느 모둠${AIM[S.kind]}?<br>오른쪽에서 모둠을 누르세요.</p>`,SKIPSWAP(),'','m'),
  result:()=>{const d=done();return fx(d.pic,d.i,d.title,`<p>${d.text}</p>`,RESULTNEXT(),d.cls,'m')}
 };
@@ -1133,7 +1146,7 @@ function editView(){
   return `<div class="edit"><section class="card"><div class="row" style="flex-wrap:nowrap"><h2 style="white-space:nowrap">문제 만들기</h2><select aria-label="문제 묶음 고르기" onchange="pickSet(+this.value)" style="width:230px">${sets.map((x,i)=>`<option value="${i}" ${i===cur?'selected':''}>${esc(x.name||'이름 없음')}</option>`).join('')}</select><button class="btn w s" onclick="newSet()">새 묶음</button><button class="btn w s" onclick="show('delset')">묶음 지우기</button><button class="btn w s" onclick="saveFile()">파일로 저장</button><button class="btn w s" onclick="$('#file').click()">불러오기</button><input type="file" id="file" accept=".json" hidden onchange="loadFile(this)"></div>
   <div class="row" style="flex-wrap:nowrap;font-size:19px"><label for="nm" style="white-space:nowrap;font-weight:700">묶음 이름</label><input id="nm" value="${esc(s.name)}" oninput="sets[cur].name=this.value;saveSets()" onchange="render()"></div>
   <div class="scroll"><table><tr><th></th><th>문제</th><th style="width:190px">정답</th><th style="width:104px">난이도</th><th style="width:54px"></th></tr>${s.qs.map((q,i)=>`<tr class="${rowBad(q)?'bad':''}"><td>${i+1}</td><td><textarea class="q1" aria-label="${i+1}번 문제" oninput="edit(${i},'q',this)">${esc(q.q)}</textarea>${q.note!=null?`<textarea class="nt" aria-label="${i+1}번 해설" placeholder="해설" oninput="edit(${i},'note',this)">${esc(q.note)}</textarea>`:''}</td><td><input aria-label="${i+1}번 정답" value="${esc(q.a)}" oninput="edit(${i},'a',this)"></td><td><select aria-label="${i+1}번 난이도" onchange="edit(${i},'d',this)">${Object.keys(POINT).map(d=>`<option ${d===q.d?'selected':''}>${d}</option>`).join('')}</select></td><td><button class="del" onclick="delQ(${i})">삭제</button></td></tr>`).join('')}</table></div>
-  <div class="row" style="margin:0"><button class="btn w s" onclick="addQ()" ${s.qs.length>=MAXQ?'disabled':''}>문제 추가</button><button class="btn w s" onclick="ai.n=Math.min(MAXQ,T*3);show('ai')">AI로 문제 만들기</button><button class="btn w s" onclick="show('paste')">엑셀에서 붙여넣기</button><span class="note" style="margin:0">쉬움 10점, 보통 30점, 어려움 50점</span></div></section><aside class="card" id="info">${info()}</aside></div>`}
+  <div class="row" style="margin:0"><button class="btn w s" onclick="addQ()" ${s.qs.length>=MAXQ?'disabled':''}>문제 추가</button><button class="btn w s" onclick="ai.n=Math.min(MAXQ,T*3);show('ai')">AI로 문제 만들기</button><button class="btn w s" onclick="show('paste')">엑셀에서 붙여넣기</button><span class="note" style="margin:0">표는 칸을 | 로 나누어 써요</span></div></section><aside class="card" id="info">${info()}</aside></div>`}
 const rowBad=q=>!!(q.q.trim()||q.a.trim())&&!(q.q.trim()&&q.a.trim());
 /* ── AI에 붙여넣을 글. 뼈대는 quiz-relay/js/prompt.js와 같고, 화이트보드에 쓰고 선생님이 채점하는 놀이에 맞췄다 ─── */
 const ai={grade:5,sub:'',unit:'',n:18,...store.get('ai',null)};
@@ -1155,7 +1168,7 @@ math?'- 이 단원에서 꼭 익혀야 할 개념과 계산 방법을 먼저 정
 '[난이도]',
 ...(math?['- 쉬움: 배운 개념이나 계산 방법을 한 번 쓰면 풀리는 문제','- 보통: 배운 방법을 상황에 맞게 골라 쓰거나 두 단계로 푸는 문제','- 어려움: 문장을 읽고 식을 세우거나, 결과를 보고 거꾸로 구하거나, 여러 개념을 이어서 푸는 문제. 수만 크게 해서 어렵게 만들지 마.']
 :['- 쉬움: 배운 내용을 떠올리면 바로 답할 수 있는 문제','- 보통: 비슷한 것 둘을 견주어 가려내거나 단서를 보고 알아맞히는 문제','- 어려움: 까닭과 결과를 잇거나 단서 두세 개를 모아야 풀리는 문제. 외우기 힘든 연도나 덜 중요한 이름으로 어렵게 만들지 마.']),
-'- 문제는 90자 안쪽으로 써 줘. 그림이나 표를 봐야 풀 수 있는 문제는 내지 마. 화면에 글만 나와.','',
+'- 문제는 90자 안쪽으로 써 줘(표에 쓴 글자는 빼고). 그림을 봐야 풀 수 있는 문제는 내지 마.','- 자료값이 세 개 이상이면 문장에 늘어놓지 말고 교과서처럼 표로 써 줘. 표는 문제 칸 안에서 줄을 바꾸고, 칸 사이에 | 를 넣어 써. 칸은 6개, 줄은 4개까지야.','  예: 읽은 쪽수를 나타낸 표입니다. 하루에 평균 몇 쪽을 읽었나요?','  요일 | 월 | 화 | 수','  쪽수(쪽) | 12 | 15 | 18','',
 '[답 쓰는 방법]',
 '- 보기를 주거나 O, X를 고르는 문제는 내지 마.',
 ...(open?[`- 보통과 어려움 가운데 ${open}개는 모둠이 의논할 거리가 있는 문제로 내 줘. ${math?"'두 가지 쓰기', '식과 답 쓰기', '간단히 그리기'":"'두 가지 쓰기', '까닭을 한 문장으로 쓰기', '간단히 그리기'"} 가운데에서 고르게 골라 줘.`,
@@ -1181,7 +1194,7 @@ const MODAL={
  <ol><li>아래 글을 복사해서 쓰시는 AI에 붙여 넣으세요. 교과서나 수업 자료를 함께 올리면 더 좋아요.</li><li>받은 시트에서 문제, 정답, 난이도 칸을 모두 골라 복사하세요.</li><li>'엑셀에서 붙여넣기'에 넣고, 정답이 맞는지 한 번 살펴보세요.</li></ol>
  <textarea id="aitext" readonly aria-label="AI에 붙여 넣을 글">${esc(aiText())}</textarea><div class="foot"><span id="aimsg" role="status"></span><button class="btn w s" onclick="show(null)">닫기</button><button class="btn w s" onclick="show('paste')">엑셀에서 붙여넣기</button><button class="btn s" onclick="aiCopy()">글 복사하기</button></div>`,
  vol:()=>`<h2>소리 크기</h2><div class="vol">${[['m','배경음악'],['s','효과음']].map(([k,n])=>`<label for="v-${k}">${n}</label><input type="range" id="v-${k}" min="0" max="100" step="5" value="${vol[k]}" oninput="loud('${k}',this)" ${k==='s'?`onchange="ring('good')"`:''}><b>${vol[k]||'끔'}</b>`).join('')}</div><div class="foot"><button class="btn s" onclick="show(null)">닫기</button></div>`,
- help:()=>`<h2>게임 방법</h2><ol><li>차례인 모둠이 번호를 골라요.</li><li>문제는 모든 모둠이 풀고, 맞힌 모둠은 모두 점수를 받아요.</li><li>번호를 고른 모둠이 맞히면 효과 상자를 열거나 15점을 받아요.</li><li>남은 문제는 보너스 문제예요. 룰렛에서 뽑힌 모둠이 번호를 골라요. 점수가 낮은 모둠이 조금 더 잘 뽑혀요.</li><li>끝났을 때 점수가 가장 높은 모둠이 이겨요.</li></ol><div class="fxs">${Object.entries(FX).map(([k,f],i)=>`<div>${cv('fx-'+k,i%6)}<span><b>${f.n}</b>${f.d}</span></div>`).join('')}<div class="pt"><b>효과 점수</b>30점, 50점, 100점 가운데 하나가 나와요.</div></div><div class="foot"><button class="btn s" onclick="show(null)">닫기</button></div>`,
+ help:()=>`<h2>게임 방법</h2><ol><li>차례인 모둠이 번호를 골라요.</li><li>문제는 모든 모둠이 풀고, 맞힌 모둠은 모두 점수를 받아요.</li><li>번호를 고른 모둠이 맞히면 효과 상자를 열거나 15점을 받아요. 틀리면 맞힌 모둠 가운데 하나를 룰렛으로 뽑아 상자를 줘요.</li><li>남은 문제는 보너스 문제예요. 룰렛에서 뽑힌 모둠이 번호를 골라요.</li><li>룰렛에서는 점수가 낮은 모둠이 조금 더 잘 뽑혀요.</li><li>끝났을 때 점수가 가장 높은 모둠이 이겨요.</li></ol><div class="fxs">${Object.entries(FX).map(([k,f],i)=>`<div>${cv('fx-'+k,i%6)}<span><b>${f.n}</b>${f.d}</span></div>`).join('')}<div class="pt"><b>효과 점수</b>30점, 50점, 100점 가운데 하나가 나와요.</div></div><div class="foot"><button class="btn s" onclick="show(null)">닫기</button></div>`,
  quit:()=>`<h2>게임을 그만할까요?</h2><p>첫 화면으로 가면 나중에 이어서 할 수 있어요.<br>여기서 끝내면 지금 점수로 순위를 정해요.</p><div class="foot"><button class="btn w s" onclick="show(null)">계속하기</button><button class="btn w s" onclick="go('title')">첫 화면으로</button><button class="btn s" onclick="A.finish()">여기서 끝내기</button></div>`,
  over:()=>`<h2>새 게임을 시작할까요?</h2><p>하던 게임이 있어요. 새로 시작하면 그 게임은 이어서 할 수 없어요.</p><div class="foot"><button class="btn w s" onclick="show(null)">취소</button><button class="btn s" onclick="start()">새로 시작</button></div>`,
  delset:()=>`<h2>이 묶음을 지울까요?</h2><p>'${esc(sets[cur].name)}'의 문제 ${sets[cur].qs.length}개가 지워져요. 지우면 되돌릴 수 없어요.</p><div class="foot"><button class="btn w s" onclick="show(null)">취소</button><button class="btn s" onclick="delSet()">지우기</button></div>`,
