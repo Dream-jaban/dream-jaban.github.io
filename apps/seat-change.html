@@ -92,6 +92,10 @@ input,select,textarea{font-family:var(--body);border:1.5px solid #b99e80;border-
 .seat .lock{position:absolute;font:13px Jua,sans-serif;background:var(--navy);color:#fff;border-radius:7px;padding:1px 6px;left:0;top:-46px;transform:translateX(-50%);pointer-events:none;white-space:nowrap}
 .h .lock{top:-60px}
 
+.zones div{position:absolute;border-radius:14px}
+.zn{position:absolute;left:-54px;top:-50px;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font:17px Jua,sans-serif;color:#fff;border:2px solid #fff;pointer-events:none;z-index:3}
+.h .zn{left:-44px;top:-59px}
+
 /* 설정 */
 #settings{min-height:100%;display:flex;flex-direction:column}
 .top{background:var(--navy);color:#fff;padding:12px 24px 0}
@@ -134,6 +138,16 @@ textarea{width:100%;max-width:520px;height:150px;display:block}
 .levels label,.opt label{display:flex;gap:8px;align-items:center}
 .levels b{font-family:Jua;font-weight:400;min-width:88px}
 .opt{border:0;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:8px 22px}
+.lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(355px,1fr));gap:4px 22px;margin:12px 0}
+.lvs>div{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;border-bottom:1px solid #eadbc0;padding:5px 0}
+.lvs>div>span:first-child{color:var(--sub);text-align:right}
+.lvb{display:inline-flex;border:1.5px solid #b99e80;border-radius:9px;overflow:hidden}
+.lvb button{border:0;border-left:1px solid #e2cfb0;background:#fff;width:38px;height:36px;font-size:17px;cursor:pointer}.lvb button:first-child{border-left:0}
+.lvb button:hover{background:var(--sand)}.lvb button[aria-pressed=true]{background:var(--purple);color:#fff}.lvb button:focus-visible{outline-offset:-3px}
+.bal{border-collapse:collapse;margin:10px 0;display:block;overflow-x:auto}
+.bal th,.bal td{padding:6px 16px;border-bottom:1px solid #eadbc0;text-align:center;font-weight:400;white-space:nowrap}
+.bal th{font-family:Jua;color:var(--sub);font-size:15px}.bal .av{font:19px Jua,sans-serif}
+.bal b{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:50%;color:#fff;font:17px Jua,sans-serif}
 ul.rel{list-style:none;padding:0;margin:8px 0;max-width:620px}
 ul.rel li{display:flex;align-items:center;gap:10px;border-bottom:1px solid #eadbc0;padding:4px 0}
 ul.rel li span{flex:1}ul.rel select{padding:4px 6px}
@@ -141,7 +155,7 @@ dialog{border:3px solid var(--ink);border-radius:20px;background:var(--cream);co
 dialog::backdrop{background:rgba(26,22,56,.55)}
 dialog p{white-space:pre-line;font-size:17px;margin-bottom:18px}dialog .line{justify-content:flex-end;margin:0}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:12px;z-index:99;max-width:90vw}
-@media(max-width:760px){.types{grid-template-columns:1fr}.types .mini{display:none}main{padding:18px 14px 50px}.top{padding:10px 14px 0}.stu{grid-template-columns:1fr}.stu .r{grid-template-columns:24px 1fr 70px auto 34px;gap:5px}}
+@media(max-width:760px){.types{grid-template-columns:1fr}.types .mini{display:none}main{padding:18px 14px 50px}.top{padding:10px 14px 0}.stu,.lvs{grid-template-columns:1fr}.bal th,.bal td{padding:6px 9px}.stu .r{grid-template-columns:24px 1fr 70px auto 34px;gap:5px}}
 
 #print{display:none}
 @media print{
@@ -267,6 +281,57 @@ const Core = (() => {
   const isPair = (a, b) => a.g ? a.g === b.g && Math.abs(a.y - b.y) < 5 && dist(a, b) <= 105 : !b.g && Math.abs(a.y - b.y) < 5 && dist(a, b) <= 105;
   const frontLine = seats => Math.min(...seats.map(s => s.y)) + 130;
 
+  /* 모둠 활동 때 모일 자리. 평소 대형은 그대로 두고 가까운 자리끼리 4명씩 묶는다. 남는 자리는 5명 모둠으로 만든다 */
+  function groupSeats(seats) {
+    const n = seats.length, size = 4; if (!n) return [];
+    let k = Math.max(1, Math.floor(n / size)); if (n > k * (size + 1)) k++;
+    let best = null;
+    // 줄이 반듯하면 앞뒤 두 줄, 옆 두 자리를 먼저 묶고 남는 자리는 한 명씩 가까운 모둠에 붙인다
+    const ys = [...new Set(seats.map(s => s.y))].sort((a, b) => a - b), xs = [...new Set(seats.map(s => s.x))].sort((a, b) => a - b), blk = {};
+    seats.forEach((s, i) => (blk[(ys.indexOf(s.y) >> 1) + '_' + (xs.indexOf(s.x) >> 1)] ??= []).push(i));
+    const full = Object.values(blk).filter(b => b.length === size);
+    if (full.length === k && n - k * size <= k) {
+      best = []; full.forEach((b, g) => b.forEach(i => best[i] = g));
+      const mid = full.map(b => ({ x: b.reduce((t, i) => t + seats[i].x, 0) / size, y: b.reduce((t, i) => t + seats[i].y, 0) / size })), got = new Set();
+      const near = seats.flatMap((s, i) => best[i] === undefined ? mid.map((m, g) => [dist(m, s), i, g]) : []).sort((a, b) => a[0] - b[0]);
+      for (const [, i, g] of near) if (best[i] === undefined && !got.has(g)) { best[i] = g; got.add(g); }
+    } else {
+      // 그 밖의 모양: 모둠 안 거리의 합이 가장 작아지도록 바꿔 본다. 같은 자리면 늘 같은 결과가 나오게 난수를 고정한다
+      let sd = 7, low = Infinity; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+      const D = seats.map(a => seats.map(b => dist(a, b) ** 2 / 1e4 - (a.g && a.g === b.g ? 1.5 : 0)));
+      for (let t = 0; t < 40; t++) {
+        const z = Array.from({ length: n }, (_, i) => i % k); for (let i = n - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0;[z[i], z[j]] = [z[j], z[i]]; }
+        const sum = (i, g, not) => { let c = 0; for (let j = 0; j < n; j++) if (j !== i && j !== not && z[j] === g) c += D[i][j]; return c; };
+        for (let go = true; go;) { go = false; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (z[i] !== z[j] && sum(i, z[j], j) + sum(j, z[i], i) < sum(i, z[i]) + sum(j, z[j]) - 1e-6) { [z[i], z[j]] = [z[j], z[i]]; go = true; } }
+        let c = 0; for (let i = 0; i < n; i++) c += sum(i, z[i]); if (c < low - 1e-6) { low = c; best = z.slice(); }
+      }
+    }
+    // 번호는 앞줄 왼쪽부터
+    const at = Array.from({ length: k }, (_, g) => { const m = seats.filter((_, i) => best[i] === g); return { g, x: m.reduce((t, s) => t + s.x, 0) / m.length, y: Math.min(...m.map(s => s.y)) }; });
+    at.sort((a, b) => Math.abs(a.y - b.y) > 60 ? a.y - b.y : a.x - b.x); const no = {}; at.forEach((m, i) => no[m.g] = i + 1);
+    return best.map(g => no[g]);
+  }
+  // 자리에 모둠 번호(z)를 적는다. 학생보다 자리가 많으면 앉을 자리부터 묶고, 뒤쪽에 남는 자리는 가까운 모둠에 붙인다
+  function setZones(seats, count) {
+    const use = seats.slice().sort((a, b) => a.y - b.y).slice(0, count), z = groupSeats(use); use.forEach((s, i) => s.z = z[i]);
+    for (const s of seats) if (!use.includes(s)) s.z = nearZone(s, use);
+  }
+  const nearZone = (s, list) => list.filter(o => o !== s && o.z).reduce((b, o) => !b || dist(o, s) < dist(b, s) ? o : b, null)?.z || 1;
+  // 자리마다 모둠 번호. 모둠형은 책상을 붙인 모둠을 그대로 쓰고, 모둠이 없으면 0이다
+  const zoneMap = l => Object.fromEntries(l.seats.map(s => [s.id, l.type === 'group' ? (/^g\d+$/.test(s.g) ? +s.g.slice(1) + 1 : 0) : l.zones ? s.z || 0 : 0]));
+
+  // 모둠마다 1·2·3·4·5단계 인원과 평균. 고르지 않은 정도도 함께 센다
+  const KINDS = [v => v === 1, v => v === 5, v => v < 3, v => v > 3];
+  function balance(st, assign) {
+    const Z = zoneMap(st.layout), lv = new Map(st.students.map(s => [s.id, s.lv || 0])), G = new Map();
+    for (const [s, t] of Object.entries(assign)) if (Z[s]) { const g = G.get(Z[s]) || { no: Z[s], size: 0, cnt: [0, 0, 0, 0, 0] }; g.size++; if (lv.get(t)) g.cnt[lv.get(t) - 1]++; G.set(Z[s], g); }
+    const groups = [...G.values()].sort((a, b) => a.no - b.no), all = [];
+    for (const g of groups) { const v = g.cnt.flatMap((c, i) => Array(c).fill(i + 1)); all.push(...v); g.avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+    const m = groups.map(g => g.avg).filter(v => v !== null), of = (c, f) => c.reduce((t, n, i) => t + (f(i + 1) ? n : 0), 0);
+    let uneven = 0; for (const f of KINDS) { const t = all.filter(f).length / (groups.length || 1); for (const g of groups) { const c = of(g.cnt, f); if (c > Math.ceil(t) || c < Math.floor(t)) uneven++; } }
+    return { groups, known: all.length, gap: m.length ? Math.max(...m) - Math.min(...m) : 0, uneven };
+  }
+
   /* 붙여넣은 명단 읽기. 엑셀 표(번호·이름·성별이 어떤 순서든), 쉼표 목록, 한 줄에 한 명 모두 받는다 */
   const sexOf = v => /^(남|남자|남성|남학생|男|m|male)$/i.test(v) ? 'M' : /^(여|여자|여성|여학생|女|f|female)$/i.test(v) ? 'F' : '';
   const nameLike = v => /^[^\d\W]|^[가-힣]/.test(v) && !sexOf(v);
@@ -304,7 +369,12 @@ const Core = (() => {
   function solver(st, locks = {}) {
     const seats = st.layout.seats, N = seats.length, stu = st.students, si = new Map(seats.map((s, i) => [s.id, i])), ti = new Map(stu.map((s, i) => [s.id, i]));
     const D = seats.map(a => seats.map(b => dist(a, b))), max = Math.max(1, ...D.flat());
-    const near = seats.map(a => seats.map(b => isNear(a, b))), mate = seats.map(a => seats.map(b => isMate(a, b)));
+    // 모둠 활동 때 같은 모둠이 되는 자리도 가까운 자리로 본다
+    const Z = zoneMap(st.layout), no = [...new Set(Object.values(Z))].filter(Boolean), K = no.length, zn = seats.map(s => no.indexOf(Z[s.id]));
+    const lv = stu.map(s => s.lv || 0), known = lv.filter(Boolean), even = st.options.level && K > 1 && known.length > 1;
+    const avg = known.reduce((a, b) => a + b, 0) / (known.length || 1), part = KINDS.map(f => known.filter(f).length / (K || 1)), lo = part.map(Math.floor), hi = part.map(Math.ceil);
+    const kind = lv.map(v => v ? KINDS.map(f => +f(v)) : null), sum = new Float64Array(K), num = new Float64Array(K), cnt = new Int32Array(K * 4);
+    const near = seats.map((a, i) => seats.map((b, j) => isNear(a, b) || (zn[i] >= 0 && zn[i] === zn[j]))), mate = seats.map(a => seats.map(b => isMate(a, b)));
     const far = D.map(r => r.map(d => (1 - d / max) ** 2));
     const rel = relationList(st).map(r => [ti.get(r.a), ti.get(r.b), r.level]);
     const calm = stu.map((s, i) => s.calm ? i : -1).filter(i => i >= 0);
@@ -323,12 +393,18 @@ const Core = (() => {
       let c = 0;
       for (const [a, d, lv] of rel) {
         const p = seatOf[a], q = seatOf[d];
-        if (lv === 1) c += (near[p][q] ? 1e6 : 0) + 300 * far[p][q];
-        else if (lv === 2) c += (near[p][q] ? 1e4 : 0) + 300 * far[p][q];
+        if (lv === 1) c += (near[p][q] ? 3e6 : 0) + 300 * far[p][q];
+        else if (lv === 2) c += (near[p][q] ? 3e4 : 0) + 300 * far[p][q];
         else if (lv === 3) c += mate[p][q] ? 2000 : 0;
         else c += (mate[p][q] ? 3000 : near[p][q] ? 1500 : 0) + 100 * far[p][q];
       }
-      for (const a of front) { const y = seats[seatOf[a]].y; if (y > line) c += 1e5; c += (y - top) * .8; }
+      for (const a of front) { const y = seats[seatOf[a]].y; if (y > line) c += 3e5; c += (y - top) * .8; }
+      // 모둠 수준: 평균을 맞추고, 1단계·5단계·1~2단계·4~5단계 인원도 모둠마다 고르게 나눈다
+      if (even) {
+        sum.fill(0); num.fill(0); cnt.fill(0);
+        for (let i = 0; i < N; i++) { const a = at[i], z = zn[i]; if (a < 0 || z < 0 || !lv[a]) continue; sum[z] += lv[a]; num[z]++; for (let f = 0; f < 4; f++) cnt[z * 4 + f] += kind[a][f]; }
+        for (let z = 0; z < K; z++) if (num[z]) { c += 6000 * (sum[z] / num[z] - avg) ** 2; for (let f = 0; f < 4; f++) { const v = cnt[z * 4 + f]; if (v > hi[f]) c += 1200 * (v - hi[f]); else if (v < lo[f]) c += 1200 * (lo[f] - v); } }
+      }
       if (gm !== 'none') for (const [p, q] of pairs) { const a = at[p], d = at[q]; if (a < 0 || d < 0 || !g[a] || !g[d]) continue; if ((g[a] !== g[d]) !== (gm === 'mixed')) c += 500; }
       for (const [a, d, w] of pm) if (mate[seatOf[a]][seatOf[d]]) c += 160 * w;
       for (const [a, x, y, w] of pp) { const p = seatOf[a], e = Math.hypot(fx[p] - x, fy[p] - y); if (e < .12) c += 120 * w; else if (e < .25) c += 40 * w; }
@@ -372,15 +448,15 @@ const Core = (() => {
   function report(st, assign) {
     const seats = new Map(st.layout.seats.map(s => [s.id, s])), where = {}, name = Object.fromEntries(st.students.map(s => [s.id, s.name])), out = [];
     for (const [s, t] of Object.entries(assign)) where[t] = seats.get(s);
-    const line = frontLine(st.layout.seats); let total = 0;
+    const line = frontLine(st.layout.seats), Z = zoneMap(st.layout), team = (a, b) => Z[a.id] && Z[a.id] === Z[b.id], close = (a, b) => isNear(a, b) || team(a, b); let total = 0;
     for (const r of relationList(st).sort((a, b) => a.level - b.level)) {
       const a = where[r.a], b = where[r.b]; if (!a || !b) continue; total++;
-      const bad = r.level === 3 ? isMate(a, b) : isNear(a, b);
-      if (bad) out.push({ level: r.level, text: `${name[r.a]} · ${name[r.b]}: ${r.level === 3 ? '바로 붙은 자리입니다' : '가까운 자리입니다'}`, seats: [a.id, b.id] });
+      const bad = r.level === 3 ? isMate(a, b) : close(a, b);
+      if (bad) out.push({ level: r.level, text: `${name[r.a]} · ${name[r.b]}: ${r.level === 3 ? '바로 붙은 자리입니다' : isNear(a, b) ? '가까운 자리입니다' : '모둠 활동 때 같은 모둠입니다'}`, seats: [a.id, b.id] });
     }
     for (const s of st.students) if (s.front && where[s.id]) { total++; if (where[s.id].y > line) out.push({ level: 0, text: `${s.name}: 앞쪽 두 줄에 앉지 못했습니다`, seats: [where[s.id].id] }); }
     const c = st.students.filter(s => s.calm && where[s.id]);
-    for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) { total++; const a = where[c[i].id], b = where[c[j].id]; if (isNear(a, b)) out.push({ level: 4, text: `${c[i].name} · ${c[j].name}: 분산 대상끼리 가깝습니다`, seats: [a.id, b.id] }); }
+    for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) { total++; const a = where[c[i].id], b = where[c[j].id]; if (close(a, b)) out.push({ level: 4, text: `${c[i].name} · ${c[j].name}: 분산 대상끼리 가깝습니다`, seats: [a.id, b.id] }); }
     return { total, bad: out };
   }
   function snapshot(st, assign) {
@@ -390,7 +466,7 @@ const Core = (() => {
     return { date: new Date().toISOString(), pos, mates };
   }
   const flip = seats => seats.map(s => ({ ...s, x: -s.x, y: -s.y, dir: { up: 'down', down: 'up', left: 'right', right: 'left' }[s.dir] }));
-  return { L, S, CH, uid, side, box, bounds, hit, align, groupSizes, build, autoCols, isNear, isMate, isPair, solve, report, snapshot, shuffle, flip, relationList, parseRoster };
+  return { L, S, CH, uid, side, box, bounds, hit, align, groupSizes, build, autoCols, isNear, isMate, isPair, solve, report, snapshot, shuffle, flip, relationList, parseRoster, setZones, nearZone, zoneMap, balance };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -419,26 +495,27 @@ $$('[data-a]').forEach(i => i.src = IMG[i.dataset.a]);
 const img = (n, c = '') => el('img', { src: IMG[n], class: c, alt: '', draggable: false });
 
 /* ---------- 저장 ---------- */
+const ZMAX = 15, ZCOL = ['#d2603f', '#3f7fc4', '#3c9a5f', '#9558b8', '#b98a14', '#2a9aa0', '#c0508a', '#6b7440', '#5a62c9', '#a8562a', '#4f7d8c', '#8a4a5e', '#7a7a2a', '#36755a', '#6d6d78'];
 const TYPES = { exam: '시험대형', pair: '짝꿍형', group: '모둠형' };
-const newStudent = i => ({ id: Core.uid('t'), name: `${i}번`, gender: '', front: false, calm: false });
+const newStudent = i => ({ id: Core.uid('t'), name: `${i}번`, gender: '', front: false, calm: false, lv: 0 });
 function blank() {
-  const st = { v: 1, students: Array.from({ length: 24 }, (_, i) => newStudent(i + 1)), layout: { type: 'pair', cols: 3, size: 4, sizes: [], seats: [], custom: false }, relations: [], options: { gender: 'none', avoidRepeat: true, mode: 'auto', speed: 'normal', sound: true }, locks: {}, prepared: null, current: null, history: [] };
+  const st = { v: 1, students: Array.from({ length: 24 }, (_, i) => newStudent(i + 1)), layout: { type: 'pair', cols: 3, size: 4, sizes: [], seats: [], custom: false, zones: false, zcustom: false }, relations: [], options: { gender: 'none', avoidRepeat: true, level: true, mode: 'auto', speed: 'normal', sound: true }, locks: {}, prepared: null, current: null, history: [] };
   st.layout.seats = Core.build({ type: 'pair', count: 24, cols: 3 }); return st;
 }
 // 불러온 파일은 형식을 확인해 필요한 값만 받는다
 function clean(o) {
   if (!o || o.v !== 1 || !Array.isArray(o.students) || !o.layout || !Array.isArray(o.layout.seats)) throw new Error('형식');
   const st = blank(), S = x => String(x ?? '').slice(0, 40), num = x => { x = Number(x); if (!Number.isFinite(x)) throw new Error('형식'); return x; };
-  const seat = s => ({ id: S(s.id), x: num(s.x), y: num(s.y), dir: ['up', 'down', 'left', 'right'].includes(s.dir) ? s.dir : 'up', g: s.g ? S(s.g) : null });
+  const seat = s => ({ id: S(s.id), x: num(s.x), y: num(s.y), dir: ['up', 'down', 'left', 'right'].includes(s.dir) ? s.dir : 'up', g: s.g ? S(s.g) : null, z: Math.min(ZMAX, Math.max(0, num(s.z || 0) | 0)) });
   const uniq = a => [...new Map(a.map(x => [x.id, x])).values()];
-  st.students = uniq(o.students.slice(0, 60).map(s => ({ id: S(s.id), name: S(s.name).slice(0, 20), gender: ['M', 'F'].includes(s.gender) ? s.gender : '', front: !!s.front, calm: !!s.calm })));
+  st.students = uniq(o.students.slice(0, 60).map(s => ({ id: S(s.id), name: S(s.name).slice(0, 20), gender: ['M', 'F'].includes(s.gender) ? s.gender : '', front: !!s.front, calm: !!s.calm, lv: Math.min(5, Math.max(0, num(s.lv || 0) | 0)) })));
   const ids = new Set(st.students.map(s => s.id)), l = o.layout;
-  st.layout = { type: TYPES[l.type] ? l.type : 'pair', cols: Math.min(10, Math.max(1, num(l.cols) | 0)), size: Math.min(6, Math.max(2, num(l.size) | 0)), sizes: (l.sizes || []).map(num).filter(n => n >= 2 && n <= 6).map(n => n | 0), seats: uniq(l.seats.slice(0, 90).map(seat)), custom: !!l.custom };
+  st.layout = { type: TYPES[l.type] ? l.type : 'pair', cols: Math.min(10, Math.max(1, num(l.cols) | 0)), size: Math.min(6, Math.max(2, num(l.size) | 0)), sizes: (l.sizes || []).map(num).filter(n => n >= 2 && n <= 6).map(n => n | 0), seats: uniq(l.seats.slice(0, 90).map(seat)), custom: !!l.custom, zones: !!l.zones, zcustom: !!l.zcustom };
   const sids = new Set(st.layout.seats.map(s => s.id));
   const map = (m, sk) => { const used = new Set(); return Object.fromEntries(Object.entries(m || {}).filter(([k, v]) => sk.has(k) && ids.has(v) && !used.has(v) && used.add(v))); };
   st.relations = (o.relations || []).filter(r => ids.has(r.a) && ids.has(r.b) && [1, 2, 3].includes(r.level)).map(r => ({ id: Core.uid('r'), a: r.a, b: r.b, level: r.level }));
   const p = o.options || {};
-  st.options = { gender: ['none', 'mixed', 'same'].includes(p.gender) ? p.gender : 'none', avoidRepeat: p.avoidRepeat !== false, mode: ['auto', 'click', 'all'].includes(p.mode) ? p.mode : 'auto', speed: ['slow', 'normal', 'fast'].includes(p.speed) ? p.speed : 'normal', sound: p.sound !== false };
+  st.options = { gender: ['none', 'mixed', 'same'].includes(p.gender) ? p.gender : 'none', avoidRepeat: p.avoidRepeat !== false, level: p.level !== false, mode: ['auto', 'click', 'all'].includes(p.mode) ? p.mode : 'auto', speed: ['slow', 'normal', 'fast'].includes(p.speed) ? p.speed : 'normal', sound: p.sound !== false };
   st.locks = map(o.locks, sids);
   if (o.prepared) { const m = map(o.prepared, sids); if (Object.keys(m).length === st.students.length) st.prepared = m; }
   if (o.current && Array.isArray(o.current.seats)) st.current = { date: S(o.current.date), seats: o.current.seats.slice(0, 90).map(seat), names: Object.fromEntries(Object.entries(o.current.names || {}).map(([k, v]) => [S(k), S(v)])) };
@@ -492,6 +569,23 @@ function seatEl(s, text) {
   const e = el('div', { class: 'seat ' + (Core.side(s) ? 'h' : 'v'), style: { left: s.x + 'px', top: s.y + 'px' } }, f);
   e.dataset.id = s.id; if (text !== undefined) e.append(tag(text, s)); return e;
 }
+// 모둠마다 바탕색을 깔고 책상에 번호를 붙인다. Z는 자리마다의 모둠 번호
+function paintZones(room, seats, Z) {
+  const col = z => ZCOL[(z - 1) % ZCOL.length], bg = el('div', { class: 'zones' });
+  const area = s => {   // 다른 모둠 책상이 바로 옆에 붙어 있으면 그쪽으로는 바탕을 넓히지 않는다
+    const b = Core.box(s), o = seats.filter(q => q !== s && Z[q.id] !== Z[s.id]), at = (dx, dy) => o.some(q => { const c = Core.box(q); return dx ? c.t < b.b && c.b > b.t && (dx > 0 ? Math.abs(c.l - b.r) < 16 : Math.abs(c.r - b.l) < 16) : c.l < b.r && c.r > b.l && (dy > 0 ? Math.abs(c.t - b.b) < 14 : Math.abs(c.b - b.t) < 14); });
+    return { l: b.l - (at(-1, 0) ? 0 : 8), r: b.r + (at(1, 0) ? 0 : 8), t: b.t - (at(0, -1) ? 0 : 8), b: b.b + (at(0, 1) ? 0 : 6) };
+  };
+  const put = (z, l, t, r, b) => bg.append(el('div', { style: { left: l + 'px', top: t + 'px', width: r - l + 'px', height: b - t + 'px', background: `color-mix(in srgb,${col(z)} 30%,#fff8e8)` } }));
+  const A = seats.map(area);
+  seats.forEach((a, i) => {
+    const z = Z[a.id]; if (!z) return; put(z, A[i].l, A[i].t, A[i].r, A[i].b);
+    seats.forEach((c, j) => { if (j <= i || Z[c.id] !== z) return; const dx = Math.abs(a.x - c.x), dy = Math.abs(a.y - c.y); const mid = (x, y) => seats.some(q => Z[q.id] === z && Math.abs(q.x - x) < 5 && Math.abs(q.y - y) < 5);   // 네 자리가 네모로 모이면 가운데도 채운다
+      if ((dx < 5 || dy < 5 || (mid(a.x, c.y) && mid(c.x, a.y))) && Math.max(dx, dy) < 160) put(z, Math.min(A[i].l, A[j].l), Math.min(A[i].t, A[j].t), Math.max(A[i].r, A[j].r), Math.max(A[i].b, A[j].b)); });
+  });
+  room.prepend(bg);
+  for (const e of room.querySelectorAll('.seat')) { const z = Z[e.dataset.id]; if (z) e.append(el('span', { class: 'zn', style: { background: col(z) } }, z)); }
+}
 function fit(room, seats, W, H, max = 1.35, box = Core.bounds(seats)) {
   const k = Math.min(W / box.w, H / box.h, max);
   room.style.transform = `translate(${(W - box.w * k) / 2 - box.l * k}px,${Math.max(0, (H - box.h * k) / 2) - box.t * k}px) scale(${k})`; return k;
@@ -501,7 +595,7 @@ function fit(room, seats, W, H, max = 1.35, box = Core.bounds(seats)) {
 let screen_ = 'home', tab = 'students', open_ = false;
 function scaleStage() { const k = Math.min(innerWidth / 1600, innerHeight / 900); $$('.stage').forEach(s => s.style.transform = `scale(${k}) translate(-50%,-50%)`); }
 let rsT; addEventListener('resize', () => { scaleStage(); if (screen_ === 'settings' && (tab === 'layout' || tab === 'ready')) { clearTimeout(rsT); rsT = setTimeout(renderTab, 150); } });
-function go(name) { run++; advance = null; $('#toast').hidden = true; screen_ = name; open_ = editing = false;['home', 'show', 'settings'].forEach(s => $('#' + s).hidden = s !== name); $('#fx').replaceChildren(); $('#dim').classList.remove('on'); paintSound(); if (name === 'settings') renderTab(); }
+function go(name) { run++; advance = null; $('#toast').hidden = true; screen_ = name; open_ = editing = zoning = lvOpen = false;['home', 'show', 'settings'].forEach(s => $('#' + s).hidden = s !== name); $('#fx').replaceChildren(); $('#dim').classList.remove('on'); paintSound(); if (name === 'settings') renderTab(); }
 $('#setHome').onclick = $('#showHome').onclick = () => go('home');
 $('#goSet').onclick = () => go('settings');
 $('#goNow').onclick = () => st.current ? showNow() : ask('아직 공개한 자리가 없습니다.', '확인', '');
@@ -515,18 +609,20 @@ let run = 0, advance = null;
 const dateText = d => { d = new Date(d); return isNaN(d) ? '' : `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
 function buttons(m) { $('#nextCard').hidden = m !== 'click'; $('#allCard').hidden = !m; $('#showPrint').hidden = !!m; }
 // 시점: 학생 시점은 칠판이 위, 교사 시점은 180도 돌려 칠판이 아래
-let showTeacher = false, setTeacher = false;
+let showTeacher = false, setTeacher = false, showZone = false, plainText = '';
 const viewButtons = (now, set, small) => [[false, '학생 시점'], [true, '교사 시점']].map(([v, t]) => el('button', { class: 'btn' + (small ? ' small' : ''), 'aria-pressed': now === v, onclick: () => set(v) }, t));
 function drawNow() {
   const c = st.current, seats = showTeacher ? Core.flip(c.seats) : c.seats, r = el('div', { class: 'room' }, seats.map(s => seatEl(s, c.names[s.id] || '')));
   $('#show .stage').classList.toggle('teacher', showTeacher); $('#showFit').replaceChildren(r); fit(r, seats, 1300, showTeacher ? 612 : 626);
-  $('#showView').replaceChildren(...viewButtons(showTeacher, v => { if (v === showTeacher) return; showTeacher = v; $('#fx').replaceChildren(); drawNow(); $('#showFit').animate([{ opacity: 0 }, { opacity: 1 }], 300); }));
+  const Z = Object.fromEntries(seats.map(s => [s.id, s.z || 0])), has = seats.some(s => s.z); if (showZone && has) paintZones(r, seats, Z);
+  $('#boardText').textContent = showZone && has ? '같은 번호끼리 모이세요' : plainText;
+  $('#showView').replaceChildren(...viewButtons(showTeacher, v => { if (v === showTeacher) return; showTeacher = v; $('#fx').replaceChildren(); drawNow(); $('#showFit').animate([{ opacity: 0 }, { opacity: 1 }], 300); }), ...(has ? [el('button', { class: 'btn', 'aria-pressed': showZone, onclick: () => { showZone = !showZone; drawNow(); } }, '모둠 번호')] : []));
 }
-function showNow() { go('show'); buttons(null); showTeacher = false; $('#boardText').textContent = `${dateText(st.current.date)} 자리`; drawNow(); }
+function showNow() { go('show'); buttons(null); showTeacher = showZone = false; plainText = `${dateText(st.current.date)} 자리`; drawNow(); }
 async function reveal() {
-  const me = ++run, alive = () => me === run, seats = st.layout.seats.map(s => ({ ...s })), assign = st.prepared, names = namesFor(assign), mode = st.options.mode;
+  const me = ++run, alive = () => me === run, zs = Core.zoneMap(st.layout), seats = st.layout.seats.map(s => ({ ...s, z: zs[s.id] })), assign = st.prepared, names = namesFor(assign), mode = st.options.mode;
   const fx = $('#fx'), fitBox = $('#showFit'), text = $('#boardText'); buttons(null); $('#showPrint').hidden = true; advance = null;
-  showTeacher = false; $('#show .stage').classList.remove('teacher'); $('#showView').replaceChildren();   // 공개는 늘 학생 시점
+  showTeacher = showZone = false; $('#show .stage').classList.remove('teacher'); $('#showView').replaceChildren();   // 공개는 늘 학생 시점
   const r = el('div', { class: 'room' }), cards = [];
   for (const s of seats) {
     const e = seatEl(s, names[s.id] ? undefined : ''); r.append(e);
@@ -583,7 +679,7 @@ async function reveal() {
   }
   cards.forEach(c => flip(c)); await wait(500); if (!alive()) return;
   st.current = { date: new Date().toISOString(), seats, names }; st.history.push(Core.snapshot(st, assign)); st.history = st.history.slice(-10); st.prepared = null; cands = []; undo = []; save();
-  buttons(null); text.textContent = '우리 반 새 자리입니다!'; Sound.fanfare(); drawNow(); confetti(fx);
+  buttons(null); plainText = '우리 반 새 자리입니다!'; Sound.fanfare(); drawNow(); confetti(fx);
   function pos(c) { return { x: 153 + m.e + c.s.x * k, y: 247 + m.f + c.s.y * k }; }
 }
 $('#panel').onclick = $('#nextCard').onclick = () => advance?.();
@@ -595,26 +691,26 @@ function smoke(p, x, y) { for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28
 function confetti(p) { const c = ['#ffd34f', '#7650a8', '#9fd6c5', '#f08a6c', '#5b7fd1']; for (let i = 0; i < 110; i++) bit(p, { left: Math.random() * 1600 + 'px', top: '-30px', width: '12px', height: '20px', background: c[i % 5] }, [{ transform: 'none' }, { transform: `translate(${Math.random() * 240 - 120}px,960px) rotate(${Math.random() * 1400 - 700}deg)` }], { duration: 2400 + Math.random() * 2200, delay: Math.random() * 900, easing: 'cubic-bezier(.3,.1,.7,1)' }); }
 
 /* ---------- 인쇄 ---------- */
-async function printNow(teacher) {
+async function printNow(teacher, zone) {
   if (!st.current) return ask('아직 공개한 자리가 없습니다.', '확인', '');
   const c = st.current, seats = teacher ? Core.flip(c.seats) : c.seats, P = $('#print');
   const r = el('div', { class: 'room' }, seats.map(s => seatEl(s, c.names[s.id] || ''))), area = el('div', { style: { position: 'absolute', left: 0, top: (teacher ? 45 : 165) + 'px', width: '1040px', height: '530px' } }, r);
   const bd = img('board'), pd = img('podium');
   Object.assign(bd.style, { position: 'absolute', width: '480px', left: '280px', top: (teacher ? 625 : 38) + 'px' }); Object.assign(pd.style, { position: 'absolute', width: '70px', left: '485px', top: (teacher ? 580 : 114) + 'px' });
   const h = el('h2', {}, `우리 반 자리 (${dateText(c.date)})`); h.style.top = '0';
-  P.replaceChildren(h, bd, pd, area); fit(r, seats, 1040, 530);
+  P.replaceChildren(h, bd, pd, area); fit(r, seats, 1040, 530); if (zone) paintZones(r, seats, Object.fromEntries(seats.map(s => [s.id, s.z || 0])));
   await Promise.all([...P.querySelectorAll('img')].map(i => i.decode().catch(() => { }))); window.print();
 }
-$('#showPrint').onclick = () => printNow(showTeacher);
+$('#showPrint').onclick = () => printNow(showTeacher, showZone);
 
 /* ---------- 설정 ---------- */
 const TABS = { students: '1. 학생', layout: '2. 자리 배열', secret: '3. 교사 전용', ready: '4. 자리 준비', etc: '공개와 저장' };
 function renderTab() {
-  $('#tabs').replaceChildren(...Object.entries(TABS).map(([k, v]) => el('button', { role: 'tab', 'aria-selected': k === tab, onclick: () => { tab = k; open_ = editing = false; renderTab(); } }, v)));
+  $('#tabs').replaceChildren(...Object.entries(TABS).map(([k, v]) => el('button', { role: 'tab', 'aria-selected': k === tab, onclick: () => { tab = k; open_ = editing = zoning = lvOpen = false; renderTab(); } }, v)));
   const y = scrollY; $('#main').replaceChildren(...VIEW[tab]().flat().filter(Boolean)); scrollTo(0, y); VIEW[tab].after?.();
 }
 // 학생이나 자리가 바뀌면 준비해 둔 결과는 쓸 수 없다
-let cands = [], candI = 0, pickId = null, undo = [], editing = false;
+let cands = [], candI = 0, pickId = null, undo = [], editing = false, zoning = false, zpick = 1, lvOpen = false;
 const remember = () => { undo.push(JSON.stringify({ layout: st.layout, locks: st.locks, prepared: st.prepared })); undo = undo.slice(-30); };
 function undoLast() {
   if (!undo.length) return; const had = st.prepared, u = JSON.parse(undo.pop()); st.layout = u.layout; st.locks = u.locks; st.prepared = u.prepared; cands = []; pickId = null; save(); renderTab();
@@ -625,9 +721,13 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey &
 function stale(fromLayout) { if (!fromLayout) undo = undo.map(u => JSON.stringify({ ...JSON.parse(u), prepared: null })); cands = []; pickId = null; if (st.prepared) { st.prepared = null; toast('설정이 바뀌어 준비한 자리를 취소했습니다. 자리를 다시 준비해 주세요.'); } }
 function regen(auto) {
   const l = st.layout, n = st.students.length; l.sizes = auto || l.sizes.reduce((a, b) => a + b, 0) !== n ? Core.groupSizes(n, l.size) : l.sizes;
-  l.seats = Core.build({ type: l.type, count: n, cols: l.cols, sizes: l.sizes }); l.custom = false; st.locks = {}; stale(true);
+  l.seats = Core.build({ type: l.type, count: n, cols: l.cols, sizes: l.sizes }); l.custom = false; st.locks = {}; if (l.zones) autoZones(); stale(true);
 }
-function afterCount() { undo = []; if (!st.layout.custom) regen(true); else stale(); dropGone(); save(); renderTab(); }
+const usesZones = () => st.layout.type === 'group' || st.layout.zones;
+function autoZones() { Core.setZones(st.layout.seats, st.students.length); st.layout.zcustom = false; }
+// 빈 모둠이 생기면 번호를 당긴다. 고르고 있던 모둠은 따라간다
+function tidyZones() { const s = st.layout.seats, no = [...new Set(s.map(x => x.z).filter(Boolean))].sort((a, b) => a - b); s.forEach(x => { if (x.z) x.z = no.indexOf(x.z) + 1; }); zpick = no.includes(zpick) ? no.indexOf(zpick) + 1 : Math.min(zpick, no.length + 1); }
+function afterCount() { undo = []; if (!st.layout.custom) regen(true); else { if (st.layout.zones && !st.layout.zcustom) autoZones(); stale(); } dropGone(); save(); renderTab(); }
 function dropGone() { const ids = new Set(st.students.map(s => s.id)); st.relations = st.relations.filter(r => ids.has(r.a) && ids.has(r.b)); st.locks = Object.fromEntries(Object.entries(st.locks).filter(([, t]) => ids.has(t))); }
 async function setCount(n) {
   n = Math.max(2, Math.min(45, n | 0)); const cur = st.students.length;
@@ -649,7 +749,7 @@ const VIEW = {
         const all = Core.parseRoster(ta.value).map(p => ({ ...p, name: p.name.slice(0, 20) })), a = all.slice(0, 45); if (a.length < 2) return toast('학생 이름을 두 명 이상 찾지 못했습니다. 이름이 있는 칸도 함께 복사했는지 확인해 주세요.');
         const m = a.filter(p => p.gender === 'M').length, f = a.filter(p => p.gender === 'F').length, rest = a.length - m - f;
         const sex = m + f ? `남 ${m}명, 여 ${f}명${rest ? `, 성별 모름 ${rest}명` : ''}` : '성별 없음';
-        if (!(await ask(`${a.length}명으로 명단을 바꿀까요?\n첫 번째 ${a[0].name}, 마지막 ${a[a.length - 1].name} (${sex})${all.length > 45 ? `\n45명까지만 넣을 수 있어 뒤의 ${all.length - 45}명은 빠집니다.` : ''}\n\n지금 명단의 앞자리와 떨어뜨리기 설정은 지워집니다.`, '바꾸기'))) return;
+        if (!(await ask(`${a.length}명으로 명단을 바꿀까요?\n첫 번째 ${a[0].name}, 마지막 ${a[a.length - 1].name} (${sex})${all.length > 45 ? `\n45명까지만 넣을 수 있어 뒤의 ${all.length - 45}명은 빠집니다.` : ''}\n\n지금 명단의 앞자리, 학습 수준, 떨어뜨리기 설정은 지워집니다.`, '바꾸기'))) return;
         st.students = a.map((p, i) => ({ ...newStudent(i + 1), ...p })); st.relations = []; picked.clear(); afterCount();
       }
     }, '이 명단으로 바꾸기'))),
@@ -673,14 +773,15 @@ const VIEW = {
       l.type === 'group' && [el('span', { style: { marginLeft: '16px' } }, '모둠 인원'), el('span', { class: 'chips' }, [2, 3, 4, 5, 6].map(z => el('button', { 'aria-pressed': z === l.size, onclick: () => change(() => { l.size = z; l.cols = Core.autoCols({ type: 'group', count: n, sizes: Core.groupSizes(n, z) }); regen(true); }) }, z + '명')))]),
     l.type === 'group' && el('div', { class: 'line' }, '모둠별 인원', l.sizes.map((z, i) => el('label', {}, `${i + 1}모둠 `, el('select', { onchange: e => change(() => { l.sizes[i] = +e.target.value; l.seats = Core.build({ type: 'group', count: n, cols: l.cols, sizes: l.sizes }); l.custom = false; st.locks = {}; stale(true); }) }, [2, 3, 4, 5, 6].map(k => el('option', { value: k, selected: k === z }, k)))))),
     seatWarn(),
-    el('div', { class: 'line' }, el('button', { class: 'btn small' + (editing ? ' main' : ''), onclick: () => { editing = !editing; tool = 'move'; renderTab(); } }, editing ? '편집 끝내기' : '자리 편집'),
+    el('div', { class: 'line' }, el('button', { class: 'btn small' + (editing ? ' main' : ''), onclick: () => { editing = !editing; zoning = false; tool = 'move'; renderTab(); } }, editing ? '편집 끝내기' : '자리 편집'),
       el('button', { class: 'btn small', disabled: !undo.length, onclick: undoLast }, '되돌리기'), !editing && el('span', { class: 'note' }, '책상을 옮기거나 추가하고 지우려면 자리 편집을 누르세요.')),
     editing && el('div', { class: 'line' }, [['move', '자리 옮기기'], ['add', '자리 추가'], ['turn', '방향 돌리기'], ['del', '자리 지우기']].map(([k, t]) => el('button', { class: 'btn small', 'aria-pressed': tool === k, onclick: () => { tool = k; renderTab(); } }, t)),
       el('span', { class: 'note' }, { move: '책상을 끌어서 옮기세요. 옆 책상에 가까워지면 줄이 저절로 맞습니다.', add: '빈 곳을 눌러 자리를 추가하세요.', turn: '책상을 눌러 방향을 돌리세요.', del: '지울 책상을 누르세요.' }[tool])),
+    ...zoneTools(),
     viewLine(), el('div', { class: 'editor', id: 'ed' })];
   },
   secret() {
-    if (!open_) return [el('h2', {}, '교사 전용'), el('p', { class: 'note' }, '떨어뜨릴 학생 정보가 표시됩니다. TV나 프로젝터로 화면이 보이고 있지 않은지 확인한 뒤 여세요.'), el('button', { class: 'btn main', onclick: () => { open_ = true; renderTab(); } }, '확인했습니다, 열기')];
+    if (!open_) return [el('h2', {}, '교사 전용'), el('p', { class: 'note' }, '떨어뜨릴 학생과 학습 수준이 표시됩니다. TV나 프로젝터로 화면이 보이고 있지 않은지 확인한 뒤 여세요.'), el('button', { class: 'btn main', onclick: () => { open_ = true; renderTab(); } }, '확인했습니다, 열기')];
     const LV = { 1: ['필수', '옆, 앞뒤, 대각선, 같은 모둠 모두 금지'], 2: ['강함', '가까운 자리를 피하고 되도록 멀리'], 3: ['약함', '바로 붙은 자리만 피하기'] };
     picked = new Set([...picked].filter(i => nameOf(i)));
     return [el('h2', {}, '떨어뜨릴 학생'), el('p', { class: 'note' }, '갈등이 있거나 자주 다투는 학생을 두 명 이상 고르세요. 고른 학생끼리 모두 떨어뜨립니다. 필수를 가장 먼저 지키고, 강함, 약함 순서로 지킵니다.'),
@@ -696,7 +797,7 @@ const VIEW = {
     st.relations.length > st.students.length / 2 && el('div', { class: 'warn' }, '관계가 많으면 배치가 매번 비슷해지고 못 지키는 조건이 생길 수 있습니다. 꼭 필요한 관계만 필수로 두세요.'),
     el('ul', { class: 'rel' }, st.relations.slice().sort((a, b) => a.level - b.level).map(r => el('li', {}, el('span', {}, `${nameOf(r.a)} · ${nameOf(r.b)}`), el('select', { 'aria-label': '강도', onchange: e => { r.level = +e.target.value; stale(); save(); renderTab(); } }, [1, 2, 3].map(k => el('option', { value: k, selected: k === r.level }, LV[k][0]))), el('button', { class: 'x', 'aria-label': '관계 지우기', onclick: () => { st.relations = st.relations.filter(x => x !== r); stale(); save(); renderTab(); } }, '×')))),
     el('h3', {}, '분산 배치'), el('p', { class: 'note' }, '함께 모이면 수업 분위기가 흐트러지는 학생을 고르세요. 고른 학생들이 교실 곳곳에 흩어집니다. 강함보다 뒤, 약함과 비슷한 순위로 지킵니다.'),
-    el('div', { class: 'chips' }, st.students.map(s => el('button', { 'aria-pressed': s.calm, onclick: () => { s.calm = !s.calm; stale(); save(); renderTab(); } }, s.name)))];
+    el('div', { class: 'chips' }, st.students.map(s => el('button', { 'aria-pressed': s.calm, onclick: () => { s.calm = !s.calm; stale(); save(); renderTab(); } }, s.name))), ...levelTools()];
   },
   ready() {
     const a = cands[candI] || st.prepared, ok = st.layout.seats.length >= st.students.length;
@@ -706,7 +807,7 @@ const VIEW = {
     el('div', { class: 'line' }, '남녀 짝', radios('gd', [['none', '상관없음'], ['mixed', '되도록 남녀 섞기'], ['same', '되도록 같은 성별끼리']], st.options.gender, v => { st.options.gender = v; stale(); setTimeout(renderTab); })),
     missG ? el('p', { class: 'note' }, `성별을 입력하지 않은 학생 ${missG}명은 남녀 짝을 따지지 않습니다.`) : null,
     el('div', { class: 'line' }, el('label', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, el('input', { type: 'checkbox', checked: st.options.avoidRepeat, onchange: e => { st.options.avoidRepeat = e.target.checked; save(); } }), `최근 자리와 짝 피하기 (기록 ${st.history.length}회)`)),
-    el('div', { class: 'line' }, el('button', { class: 'btn main', disabled: !ok, onclick: () => { cands = Core.solve(st, st.locks); candI = 0; pickId = null; open_ = false; renderTab(); } }, a ? '다시 뽑기' : '자리 뽑기'),
+    el('div', { class: 'line' }, el('button', { class: 'btn main', disabled: !ok, onclick: () => { cands = Core.solve(st, st.locks); candI = 0; pickId = null; open_ = lvOpen = false; renderTab(); } }, a ? '다시 뽑기' : '자리 뽑기'),
       cands.length > 1 && cands.map((_, i) => el('button', { class: 'btn small', 'aria-pressed': i === candI, onclick: () => { candI = i; pickId = null; renderTab(); } }, `후보 ${i + 1}`)),
       a && el('button', { class: 'btn', disabled: same, onclick: () => { st.prepared = { ...a }; save(); renderTab(); toast('자리를 확정했습니다. 첫 화면에서 공개하세요.'); } }, same ? '확정했습니다' : '이 자리로 확정')),
     a && !same && st.prepared && el('p', { class: 'note' }, '지금 보이는 자리는 확정한 자리와 다릅니다. 바꾸려면 다시 확정하세요.'),
@@ -714,7 +815,7 @@ const VIEW = {
     a && el('div', { class: 'line' }, el('span', { class: 'note' }, pickId ? '바꿀 상대 자리를 누르세요.' : '두 자리를 차례로 누르면 서로 바뀝니다. 고정한 학생은 다시 뽑아도 그 자리에 앉습니다.'),
       pickId && a[pickId] && el('button', { class: 'btn small', onclick: () => { if (st.locks[pickId]) delete st.locks[pickId]; else { st.locks[pickId] = a[pickId]; } pickId = null; save(); renderTab(); } }, st.locks[pickId] ? '고정 풀기' : '이 자리에 고정'), pickId && el('button', { class: 'btn small', onclick: () => { pickId = null; renderTab(); } }, '선택 취소'),
       Object.keys(st.locks).length > 0 && !pickId && el('button', { class: 'btn small', onclick: () => { st.locks = {}; save(); renderTab(); } }, '고정 모두 풀기')),
-    a && viewLine(), a && el('div', { class: 'editor', id: 'ed' })];
+    ...(a ? balanceView(a) : []), a && viewLine(), a && el('div', { class: 'editor', id: 'ed' })];
   },
   etc() {
     const o = st.options;
@@ -722,13 +823,42 @@ const VIEW = {
     el('div', { class: 'line' }, '카드 넘기는 속도', radios('sp', [['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']], o.speed, v => { o.speed = v; })),
     el('p', { class: 'note' }, '누를 때마다 한 장씩으로 두면 화면을 누르거나 스페이스바, 오른쪽 화살표, 프레젠터의 다음 버튼으로 넘길 수 있습니다.'),
     el('h3', {}, '인쇄'), el('p', { class: 'note' }, '학생 시점은 칠판이 위쪽에, 교사 시점은 교탁에서 본 모습이라 칠판이 아래쪽에 있습니다.'), el('div', { class: 'line' }, el('button', { class: 'btn', onclick: () => printNow(false) }, '학생 시점으로 인쇄'), el('button', { class: 'btn', onclick: () => printNow(true) }, '교사 시점으로 인쇄')),
-    el('h3', {}, '백업'), el('p', { class: 'note' }, '설정은 이 브라우저에만 저장됩니다. 방문 기록을 지우거나 이 파일을 옮기면 사라질 수 있으니 백업해 두세요. 백업 파일에는 학생 이름과 떨어뜨리기 정보가 들어 있으므로 다른 사람에게 보내지 마세요.'),
+    el('h3', {}, '백업'), el('p', { class: 'note' }, '설정은 이 브라우저에만 저장됩니다. 방문 기록을 지우거나 이 파일을 옮기면 사라질 수 있으니 백업해 두세요. 백업 파일에는 학생 이름, 학습 수준, 떨어뜨리기 정보가 들어 있으므로 다른 사람에게 보내지 마세요.'),
     el('div', { class: 'line' }, el('button', { class: 'btn', onclick: backup }, '백업 파일 저장'), el('button', { class: 'btn', onclick: () => $('#file').click() }, '백업 파일 불러오기')),
     el('h3', {}, '지우기'), el('p', { class: 'note' }, '함께 쓰는 컴퓨터라면 사용한 뒤 모든 정보를 지우세요.'),
     el('div', { class: 'line' }, el('button', { class: 'btn', disabled: !st.history.length, onclick: async () => { if (await ask('지난 자리 기록을 지울까요?\n다음 배치에서 이전 자리와 짝을 피하지 않습니다.', '기록 지우기')) { st.history = []; save(); renderTab(); } } }, '지난 자리 기록 지우기'),
-      el('button', { class: 'btn danger', onclick: async () => { if (await ask('학생 명단, 자리, 떨어뜨리기 정보를 모두 지울까요?\n되돌릴 수 없습니다.', '모두 지우기')) { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-손상'); } catch (e) { } st = blank(); cands = []; undo = []; picked.clear(); tab = 'students'; renderTab(); paintSound(); toast('모든 정보를 지웠습니다.'); } } }, '모든 정보 지우기'))];
+      el('button', { class: 'btn danger', onclick: async () => { if (await ask('학생 명단, 자리, 학습 수준, 떨어뜨리기 정보를 모두 지울까요?\n되돌릴 수 없습니다.', '모두 지우기')) { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-손상'); } catch (e) { } st = blank(); cands = []; undo = []; picked.clear(); tab = 'students'; renderTab(); paintSound(); toast('모든 정보를 지웠습니다.'); } } }, '모든 정보 지우기'))];
   }
 };
+const box = { display: 'flex', gap: '8px', alignItems: 'center' };
+// 자리 배열: 모둠 활동 때 모일 자리
+function zoneTools() {
+  const l = st.layout; if (l.type === 'group' || editing) return [];
+  const n = z => l.seats.filter(s => s.z === z).length, top = Math.max(0, ...l.seats.map(s => s.z || 0));
+  const act = f => { remember(); f(); stale(true); save(); renderTab(); };
+  return [el('h3', {}, '모둠 활동 때 모일 자리'), el('p', { class: 'note' }, '평소에는 그대로 앉고, 모둠 활동을 할 때만 같은 색끼리 모입니다. 가까운 자리끼리 4명씩 묶고, 남는 자리는 5명 모둠으로 만듭니다.'),
+  el('div', { class: 'line' }, el('label', { style: box }, el('input', { type: 'checkbox', checked: l.zones, onchange: e => { const on = e.target.checked; act(() => { l.zones = on; zoning = false; if (on) autoZones(); }); } }), '모둠 자리 쓰기'),
+    l.zones && [el('button', { class: 'btn small', onclick: () => act(autoZones) }, '자동으로 다시 묶기'), el('button', { class: 'btn small' + (zoning ? ' main' : ''), onclick: () => { zoning = !zoning; editing = false; zpick = 1; renderTab(); } }, zoning ? '모둠 고치기 끝내기' : '모둠 고치기')]),
+  l.zones && zoning && el('div', { class: 'line' }, el('span', { class: 'chips', style: { margin: 0 } }, Array.from({ length: Math.max(top, zpick) }, (_, i) => i + 1).map(z => el('button', { 'aria-pressed': z === zpick, style: z === zpick ? { background: ZCOL[z - 1], borderColor: ZCOL[z - 1] } : {}, onclick: () => { zpick = z; renderTab(); } }, `${z}모둠 ${n(z)}명`)),
+    top < ZMAX && zpick <= top && el('button', { onclick: () => { zpick = top + 1; renderTab(); } }, '새 모둠')), el('span', { class: 'note' }, '모둠을 고르고, 그 모둠에 넣을 책상을 누르세요.'))];
+}
+// 교사 전용: 학습 수준
+function levelTools() {
+  const count = el('span', { class: 'note' }), show = () => { const n = st.students.filter(s => s.lv).length; count.textContent = n === st.students.length ? `${n}명 모두 입력` : `입력 ${n}명 / ${st.students.length}명`; }; show();
+  return [el('h3', {}, '학습 수준'), el('p', { class: 'note' }, '모둠 활동 때 모둠마다 수준이 비슷해지도록 자리를 정합니다. 5에 가까울수록 앞선 학생입니다. 고르지 않은 학생은 계산에서 뺍니다. 고른 숫자를 한 번 더 누르면 지워집니다. 필수, 앞자리, 강함을 먼저 지킨 다음에 맞춥니다.'),
+  !usesZones() && el('div', { class: 'warn' }, '모둠 자리를 정하지 않아 아직 수준을 맞출 수 없습니다. ', el('button', { class: 'btn small', onclick: () => { tab = 'layout'; open_ = false; renderTab(); } }, '자리 배열에서 정하기')),
+  el('div', { class: 'line' }, el('label', { style: box }, el('input', { type: 'checkbox', checked: st.options.level, onchange: e => { st.options.level = e.target.checked; stale(); save(); } }), '자리를 뽑을 때 모둠 수준 맞추기'), count),
+  el('div', { class: 'lvs' }, st.students.map((s, i) => { const b = [1, 2, 3, 4, 5].map(k => el('button', { 'aria-pressed': s.lv === k, 'aria-label': `${s.name} ${k}단계`, onclick: () => { s.lv = s.lv === k ? 0 : k; b.forEach((x, j) => x.setAttribute('aria-pressed', s.lv === j + 1)); show(); stale(); save(); } }, k)); return el('div', {}, el('span', {}, i + 1), el('span', {}, s.name), el('span', { class: 'lvb' }, b)); })),
+  el('p', { class: 'note' }, '학습 수준은 공개 화면과 인쇄물에 나오지 않습니다. 백업 파일에는 들어갑니다.')];
+}
+// 자리 준비: 모둠별 수준
+function balanceView(a) {
+  if (!st.options.level || !usesZones() || st.students.filter(s => s.lv).length < 2) return [];
+  const b = Core.balance(st, a), ok = b.gap <= .5 && b.uneven < 2;
+  return [el('div', { class: ok ? 'good' : 'warn' }, ok ? '모둠 수준이 고르게 나뉘었습니다. ' : '모둠 수준에 차이가 있습니다. 다시 뽑거나, 두 자리를 눌러 바꿔 보세요. ', el('button', { class: 'btn small', onclick: () => { lvOpen = !lvOpen; renderTab(); } }, lvOpen ? '모둠별 수준 숨기기' : '모둠별 수준 보기 (교사 전용)')),
+  lvOpen && el('table', { class: 'bal' }, el('tr', {}, ['모둠', '인원', '평균', '1단계', '2단계', '3단계', '4단계', '5단계'].map(t => el('th', {}, t))),
+    b.groups.map(g => el('tr', {}, el('td', {}, el('b', { style: { background: ZCOL[(g.no - 1) % ZCOL.length] } }, g.no)), el('td', {}, g.size + '명'), el('td', { class: 'av' }, g.avg === null ? '·' : g.avg.toFixed(1)), g.cnt.map(c => el('td', {}, c || '·')))))];
+}
 function backup() {
   const d = new Date(), a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(st)], { type: 'application/json' })), download: `자리배치_백업_공유금지_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, 0)}${String(d.getDate()).padStart(2, 0)}.json` });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -754,8 +884,14 @@ function board(names) {
 }
 VIEW.layout.after = () => {
   const B = board(); if (!B) return; const l = st.layout, view = seen(l.seats), sign = setTeacher ? -1 : 1, busy = (v, not) => view.some(o => o.id !== not?.id && Core.hit(o, v));
-  const changed = () => { l.custom = true; stale(true); save(); renderTab(); };
-  if (!editing) { view.forEach(s => B.r.append(seatEl(s))); return; }
+  const changed = () => { l.custom = true; if (l.zones) { if (l.zcustom) tidyZones(); else autoZones(); } stale(true); save(); renderTab(); };
+  if (!editing) {
+    view.forEach((s, i) => {
+      const e = seatEl(s); B.r.append(e); if (!zoning) return; const t = l.seats[i];
+      e.append(el('button', { class: 'hit', 'aria-label': `${t.z}모둠 자리`, onclick: () => { if (t.z === zpick) return; remember(); t.z = zpick; l.zcustom = true; tidyZones(); stale(true); save(); renderTab(); } }));
+    });
+    if (l.zones && l.type !== 'group') paintZones(B.r, view, Core.zoneMap(l)); return;
+  }
   if (tool === 'move') B.r.classList.add('move');
   const gx = el('div', { class: 'guide', hidden: true }), gy = el('div', { class: 'guide', hidden: true }); B.r.append(gx, gy);
   Object.assign(gx.style, { width: '2px', top: B.lim.t + 'px', height: B.lim.b - B.lim.t + 'px' }); Object.assign(gy.style, { height: '2px', left: B.lim.l + 'px', width: B.lim.r - B.lim.l + 'px' });
@@ -774,7 +910,7 @@ VIEW.layout.after = () => {
       };
     };
   });
-  if (tool === 'add') { B.ed.style.cursor = 'copy'; B.ed.onclick = ev => { const p = B.toRoom(ev), s = { id: Core.uid('s'), x: p.x, y: p.y, dir: setTeacher ? 'down' : 'up', g: null }, q = Core.align(s, view); s.x = q.x; s.y = q.y; if (p.y < B.lim.t || p.y > B.lim.b) return; if (l.seats.length >= 60) return toast('자리는 60개까지 만들 수 있습니다.'); if (busy(s)) return toast('다른 자리와 겹칩니다. 조금 더 넓은 곳을 눌러 주세요.'); remember(); l.seats.push(seen([s])[0]); changed(); }; }
+  if (tool === 'add') { B.ed.style.cursor = 'copy'; B.ed.onclick = ev => { const p = B.toRoom(ev), s = { id: Core.uid('s'), x: p.x, y: p.y, dir: setTeacher ? 'down' : 'up', g: null }, q = Core.align(s, view); s.x = q.x; s.y = q.y; if (p.y < B.lim.t || p.y > B.lim.b) return; if (l.seats.length >= 60) return toast('자리는 60개까지 만들 수 있습니다.'); if (busy(s)) return toast('다른 자리와 겹칩니다. 조금 더 넓은 곳을 눌러 주세요.'); remember(); const v = seen([s])[0]; v.z = Core.nearZone(v, l.seats); l.seats.push(v); changed(); }; }
 };
 VIEW.ready.after = () => {
   const a = cands[candI] || st.prepared, B = a && board(true); if (!B) return; const bad = new Set(open_ ? Core.report(st, a).bad.flatMap(b => b.seats) : []);
@@ -790,6 +926,7 @@ VIEW.ready.after = () => {
       }
     })); B.r.append(e);
   });
+  if (usesZones()) paintZones(B.r, seen(st.layout.seats), Core.zoneMap(st.layout));
 };
 scaleStage(); paintSound();
 </script></body></html>
