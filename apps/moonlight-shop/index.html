@@ -211,7 +211,7 @@ dd{font-weight:800;text-align:right}
 .modal h2{font-size:30px;margin:0 -30px 18px;padding:9px 30px;background:#b8433d;color:#fff;border-bottom:4px solid var(--ink)}
 .modal p{font-size:20px;line-height:1.6}
 .modal .foot{justify-content:flex-end;margin-top:12px}
-.vol{display:grid;grid-template-columns:auto 420px 56px;gap:14px 22px;align-items:center;font-size:24px;font-weight:800}.vol input{padding:0;border:0;height:44px;accent-color:var(--red)}.vol b{text-align:right} .aif{display:grid;grid-template-columns:110px 150px 1fr 100px;gap:14px;font-size:18px;font-weight:700;margin-bottom:12px}.aif input,.aif select{margin-top:4px;font-weight:400}#aitext{height:270px;width:1000px;margin-top:10px;font-size:16px;line-height:1.5;resize:none}#aimsg{flex:1}
+.vol{display:grid;grid-template-columns:auto 420px 56px;gap:14px 22px;align-items:center;font-size:24px;font-weight:800}.vol input{padding:0;border:0;height:44px;accent-color:var(--red)}.vol b{text-align:right} .aif{display:grid;grid-template-columns:110px 150px 1fr 100px;gap:14px;font-size:18px;font-weight:700;margin-bottom:12px}.aif input,.aif select{margin-top:4px;font-weight:400}.aif .key{grid-column:1/-1}.aif .key textarea{display:block;width:100%;height:78px;margin-top:4px;font-size:17px;line-height:1.45;font-weight:400;resize:none}#aitext{height:150px;width:1000px;margin-top:10px;font-size:16px;line-height:1.5;resize:none}#aimsg{flex:1}
 .modal ol{font-size:21px;line-height:1.6;padding-left:28px;font-weight:700}.modal .btn.w,.edit .btn.w{background:#fffaf0}.modal .btn.w:hover,.edit .btn.w:hover{background:#ffe9a8}
 .fxs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 .fxs div{background:#fffaf0;border:3px solid var(--ink);border-radius:8px;padding:8px 10px;font-size:16px;line-height:1.35;display:grid;grid-template-columns:76px 1fr;gap:0 10px;align-items:center;min-height:92px}
@@ -1164,40 +1164,61 @@ function editView(){
   <div class="row" style="margin:0"><button class="btn w s" onclick="addQ()" ${s.qs.length>=MAXQ?'disabled':''}>문제 추가</button><button class="btn w s" onclick="ai.n=Math.min(MAXQ,T*3);show('ai')">AI로 문제 만들기</button><button class="btn w s" onclick="show('paste')">엑셀에서 붙여넣기</button><span class="note" style="margin:0">표는 칸을 | 로 나누어 써요</span></div></section><aside class="card" id="info">${info()}</aside></div>`}
 const rowBad=q=>!!(q.q.trim()||q.a.trim())&&!(q.q.trim()&&q.a.trim());
 /* ── AI에 붙여넣을 글. 뼈대는 quiz-relay/js/prompt.js와 같고, 화이트보드에 쓰고 선생님이 채점하는 놀이에 맞췄다 ─── */
-const ai={grade:5,sub:'',unit:'',n:18,...store.get('ai',null)};
+const ai={grade:5,sub:'',unit:'',key:'',n:18,...store.get('ai',null)};
 function aiText(){
-  const {grade,n}=ai,sub=ai.sub.trim()||'(과목)',unit=ai.unit.trim()||'(단원)',math=/수학/.test(sub),hard=Math.round(n*.2),mid=Math.round((n-hard)/2),easy=n-hard-mid,open=Math.min(mid+hard,Math.round(n/5));
+  const {grade,n}=ai,key=ai.key.trim(),sub=ai.sub.trim()||'(과목)',unit=ai.unit.trim()||'(단원)',math=/수학/.test(sub),hard=Math.round(n*.2),mid=Math.round((n-hard)/2),easy=n-hard-mid,open=Math.min(mid+hard,Math.round(n/5));
   return [
 `너는 초등학교 ${grade}학년을 오래 가르친 교사야. ${grade}학년 ${sub} '${unit}' 단원을 정리하는 모둠 퀴즈 문제를 ${n}개 만들어 줘. 쉬움 ${easy}개, 보통 ${mid}개, 어려움 ${hard}개야.`,
 '교과서나 수업 자료를 함께 올렸으면 그 안에 있는 내용으로만 내 줘.',
-'문제는 교실 TV에 한 개씩 나와. 네 명쯤 되는 모둠이 의논해서 화이트보드에 답을 쓰면 교사가 보고 채점해.','',
+'문제는 교실 TV에 한 개씩 나와. 네 명쯤 되는 모둠이 의논해서 화이트보드에 답을 쓰면 교사가 보고 채점해.',
+...(key?['','[수업에서 다룬 차시 제목과 핵심 낱말]',key]:[]),'',
+'[먼저 할 일: 핵심 내용 확인받기]',
+"- 먼저 2022 개정 교육과정에서 이 단원에 맞는 성취기준과 성취기준 해설을 찾아봐 줘. 인터넷을 검색할 수 있으면 국가교육과정정보센터(NCIC) 같은 곳에서 원문을 확인해 줘.",
+"- 찾은 성취기준의 번호와 문장을 핵심 내용 위에 그대로 써 줘. 원문을 확인하지 못했으면 지어내지 말고 '성취기준을 확인하지 못했어요'라고 써 줘.",
+`- 핵심 내용은 성취기준에서 중점을 두는 것으로 골라 줘. 올린 자료${key?'나 위의 차시 제목, 핵심 낱말':''}에서 다룬 내용이 성취기준과 다르면 수업에서 다룬 내용을 먼저 따라 줘.`,
+`- 문제를 바로 만들지 말고, 이 단원의 핵심 내용 10개를 중요한 순서로 번호를 붙여 한 줄씩 보여 줘.${key?' 위의 차시 제목과 핵심 낱말을 바탕으로 정리해 줘.':''}`,
+math?'- 핵심 내용은 이 단원에서 꼭 익혀야 할 개념과 계산 방법이야. 한 번 스쳐 지나가는 내용은 넣지 마.':'- 핵심 내용은 이 단원에서 꼭 알아야 할 중요한 낱말의 뜻, 특징, 원인과 결과야. 한 번 스쳐 지나가는 내용은 넣지 마.',
+...(math?[]:["- 도시, 인물, 문화유산처럼 예로 나오는 이름은 핵심 내용과 섞지 말고, 아래에 '이름을 묻는 문제로 낼까요?'라고 따로 모아서 보여 줘. 반마다 중요하게 다룬 이름이 달라."]),
+`- 그다음 "빼거나 더할 내용이 있나요?"라고 묻고, 내가 답할 때까지 기다려 줘. 답을 받으면 고친 목록으로 문제를 만들어 줘.`,'',
 '[내보내는 방법]',
 '- 대화창에 표로 쓰지 말고, 바로 열 수 있는 시트 파일로 만들어 줘. 구글 시트로 내보낼 수 있으면 구글 시트로, 아니면 엑셀 파일(.xlsx)로 줘. 둘 다 할 수 없을 때만 표로 보여 줘.',
-'- 시트 한 장에 모두 넣고, 첫 줄 제목은 문제, 정답, 난이도 순서로 해 줘. 둘째 줄부터 한 줄에 한 문제씩 써 줘.',
-'- 번호 칸이나 큰 제목, 해설 칸을 따로 넣지 말고, 칸을 합치지 마.',
+'- 시트 한 장에 모두 넣고, 첫 줄 제목은 문제, 정답, 난이도, 해설 순서로 해 줘. 둘째 줄부터 한 줄에 한 문제씩 써 줘.',
+'- 번호 칸이나 큰 제목을 따로 넣지 말고, 칸을 합치지 마.',
 `- 모든 칸은 '일반 텍스트' 서식으로 해 줘.${math?' 3/4 같은 분수가 날짜로 바뀌면 안 돼.':''}`,
-"- 난이도 칸에는 쉬움, 보통, 어려움 가운데 하나만 써 줘.",'',
-'[문제를 만들기 전에]',
-math?'- 이 단원에서 꼭 익혀야 할 개념과 계산 방법을 먼저 정리하고, 거기에서 고르게 문제를 내 줘.':'- 이 단원에서 꼭 알아야 할 내용(중요한 낱말, 인물, 사건, 특징, 까닭과 결과)을 먼저 정리하고, 거기에서 고르게 문제를 내 줘.',
+"- 난이도 칸에는 쉬움, 보통, 어려움 중에서 하나만 써 줘.",
+`- 해설 칸에는 정답을 공개한 뒤 학생에게 보여 줄 풀이를 60자 안쪽으로 써 줘. ${math?"'40×3=120이므로 합은 120이에요.'처럼 식을 넣어 써 줘.":'정답만 되풀이하지 말고, 왜 그것이 정답인지 알려 줘.'}`,'',
+'[문제를 고르는 방법]',
+'- 모든 문제는 내가 확인한 핵심 내용에서만 내 줘. 앞 번호일수록 문제를 더 많이 내 줘.',
+...(math?[]:['- 예로 나온 이름은 내가 내도 좋다고 한 것만 정답으로 써 줘. 다른 이름은 문제 속의 예로만 써 줘.']),
 '- 같은 내용을 말만 바꾸어 여러 번 묻지 마.','',
 '[난이도]',
-...(math?['- 쉬움: 배운 개념이나 계산 방법을 한 번 쓰면 풀리는 문제','- 보통: 배운 방법을 상황에 맞게 골라 쓰거나 두 단계로 푸는 문제','- 어려움: 문장을 읽고 식을 세우거나, 결과를 보고 거꾸로 구하거나, 여러 개념을 이어서 푸는 문제. 수만 크게 해서 어렵게 만들지 마.']
-:['- 쉬움: 배운 내용을 떠올리면 바로 답할 수 있는 문제','- 보통: 비슷한 것 둘을 견주어 가려내거나 단서를 보고 알아맞히는 문제','- 어려움: 까닭과 결과를 잇거나 단서 두세 개를 모아야 풀리는 문제. 외우기 힘든 연도나 덜 중요한 이름으로 어렵게 만들지 마.']),
-'- 문제는 90자 안쪽으로 써 줘(표에 쓴 글자는 빼고). 그림을 봐야 풀 수 있는 문제는 내지 마.','- 자료값이 세 개 이상이면 문장에 늘어놓지 말고 교과서처럼 표로 써 줘. 표는 문제 칸 안에서 줄을 바꾸고, 칸 사이에 | 를 넣어 써. 칸은 6개, 줄은 4개까지야.','  예: 읽은 쪽수를 나타낸 표입니다. 하루에 평균 몇 쪽을 읽었나요?','  요일 | 월 | 화 | 수','  쪽수(쪽) | 12 | 15 | 18','',
+...(math?['- 쉬움: 확인한 핵심 개념이나 계산 방법을 한 번 쓰면 풀리는 문제','- 보통: 배운 방법을 상황에 맞게 골라 쓰거나 두 단계로 푸는 문제','- 어려움: 문장을 읽고 식을 세우거나, 결과를 보고 거꾸로 구하거나, 이전에 배운 내용을 떠올려 응용하는 문제. 문제를 충분히 이해하고 단서를 찾아 깊이 생각해야 풀리게 해 줘. 수만 크게 해서 어렵게 만들지 마.']
+:['- 쉬움: 확인한 핵심 내용을 바로 묻는 문제. 가장 중요한 낱말과 뜻을 물어봐 줘. 덜 중요해서 짧게 답할 수 있는 것은 쉬운 문제가 아니야.','- 보통: 비슷한 것 둘을 견주어 가려내거나 단서를 보고 알아맞히는 문제',"- 어려움: 문제에 새로운 상황이나 자료(표, 두 곳의 비교, 앞뒤의 변화, 누군가의 주장)를 주고, 확인한 핵심 내용 두 가지 이상을 이어서 판단하게 하는 문제. 답과 함께 그렇게 생각한 근거를 쓰게 해 줘.",
+"  어려움은 이런 꼴에서 골고루 골라 줘: 표를 읽고 앞으로 생길 일이나 문제 찾기, 해결 방법이 통하지 않은 이유를 찾고 더 알맞은 방법 쓰기, 조건에 맞는 곳을 고르고 이유 쓰기, 잘못된 주장을 근거를 들어 고치기",
+"  이런 것은 어려움이 아니야: 낱말 하나를 맞히는 문제, 누구나 아는 상식으로 답하는 문제, 이유가 하나뿐이라 바로 떠오르는 문제, 무엇을 묻는지 흐릿해서 어려운 문제, 외우기 힘든 연도나 덜 중요한 이름을 묻는 문제",
+"  나쁜 예: '섬과 육지를 오가기 편하게 바다 위에 놓은 것은 무엇인가요?' (답이 '다리' 하나이고 상식으로 풀림)",
+"  좋은 예: '섬에 다리가 놓인 뒤의 변화입니다. 손님이 늘 가게와 줄 가게를 하나씩 쓰고, 표에서 근거를 찾아 쓰세요.' (하루에 배를 탄 사람과 섬을 찾은 사람의 수를 다리가 놓이기 전과 뒤로 나눈 표를 함께 줌)",
+"  위의 예는 수준을 보라고 넣은 것이니 문제에 그대로 넣지 마."]),
+...(math?['- 문제는 90자 안쪽으로 써 줘(표에 쓴 글자는 빼고).']:["- 쉬움과 보통 문제는 90자 안쪽, 어려움 문제는 150자 안쪽으로 써 줘(표에 쓴 글자는 빼고)."]),
+'- 그림을 봐야 풀 수 있는 문제는 내지 마.',
+"- 조건이 여러 개면 ㉮, ㉯, ㉰로 이름을 붙이고 한 줄에 하나씩 써 줘. '셋째의 세로'처럼 무엇을 가리키는지 헷갈리는 말은 쓰지 마.",'- 자료값이 세 개 이상이면 문장에 늘어놓지 말고 교과서처럼 표로 써 줘. 표는 문제 칸 안에서 줄을 바꾸고, 칸 사이에 | 를 넣어 써. 칸은 6개, 줄은 4개까지야.','  예: 읽은 쪽수를 나타낸 표입니다. 하루에 평균 몇 쪽을 읽었나요?','  요일 | 월 | 화 | 수','  쪽수(쪽) | 12 | 15 | 18','',
 '[답 쓰는 방법]',
-'- 보기를 주거나 O, X를 고르는 문제는 내지 마.',
-...(open?[`- 보통과 어려움 가운데 ${open}개는 모둠이 의논할 거리가 있는 문제로 내 줘. ${math?"'두 가지 쓰기', '식과 답 쓰기', '간단히 그리기'":"'두 가지 쓰기', '까닭을 한 문장으로 쓰기', '간단히 그리기'"} 가운데에서 고르게 골라 줘.`,
+math?'- 보기를 주거나 O, X를 고르는 문제는 내지 마.':"- 보기를 주거나 O, X를 고르는 문제는 내지 마. 어려움에서 ㉮, ㉯ 중 하나를 고르게 할 때는 꼭 이유도 쓰게 해 줘.",
+'- 화이트보드에 한두 줄로 답할 수 있게 해 줘. 풀이 과정을 길게 쓰거나 두 가지 방법으로 풀게 하는 문제처럼, 쓰는 데 오래 걸리는 문제는 내지 마.',
+...(open?[`- 보통과 어려움 중에서 ${open}개는 모둠이 의논할 거리가 있는 문제로 내 줘. ${math?'':'어려움은 모두 이런 문제로 내고, 모자라는 수만큼 보통에서 내 줘. '}${math?"'두 가지 쓰기', '식과 답 쓰기', '간단히 그리기'":"'두 가지 쓰기', '이유를 한 문장으로 쓰기', '간단히 그리기'"} 중에서 고르게 골라 줘.`,
 '- 이런 문제는 무엇을 몇 가지 써야 하는지 문제에 또렷하게 쓰고, 정답 칸에 교사가 바로 채점할 수 있는 기준과 예를 60자 안쪽으로 써 줘.',
 math?"  예: 문제 '둘레가 20cm인 직사각형을 두 가지 그리고 가로와 세로의 길이를 쓰세요.' 정답 '가로와 세로의 합이 10cm이면 정답 (예: 6cm와 4cm, 7cm와 3cm)'":"  예: 문제 '봄에 볼 수 있는 꽃을 두 가지 쓰세요.' 정답 '봄에 피는 꽃 두 가지를 쓰면 정답 (예: 개나리, 진달래)'",
 '  위의 예는 쓰는 방법을 보라고 넣은 것이니 문제에 그대로 넣지 마.']:[]),
-...(math?['- 나머지 문제의 정답은 수 하나로 써 줘. 단위가 있으면 50cm²처럼 붙여 줘.',"- 분수는 3/4, 대분수는 1과 2/3처럼 써 줘. 답이 분수면 기약분수로 쓰고, 문제에도 '기약분수로 나타내세요'라고 써 줘."]
+...(math?['- 나머지 문제의 정답은 수 하나로 써 줘. 단위가 있으면 50cm²처럼 붙여 줘.',`- 분수는 3/4, 대분수는 1과 2/3처럼 써 줘.${grade>4?" 답이 분수면 기약분수로 쓰고, 문제에도 '기약분수로 나타내세요'라고 써 줘.":''}`]
 :['- 나머지 문제의 정답은 낱말 하나나 짧은 말로 15자 안쪽으로 써 줘.',"- 똑같이 맞는 다른 이름이 있으면 정답 칸에 '광개토 대왕 또는 광개토왕'처럼 '또는'으로 이어 써 줘."]),
-`- ${grade}학년이 바로 알아듣는 말로 쓰고, ${grade}학년까지 배우지 않은 말은 쓰지 마.`,'',
+`- ${grade}학년이 바로 알아듣는 말로 쓰고, ${grade}학년까지 배우지 않은 말은 쓰지 마.`,
+"- 문제는 '~인가요?', '~을 구하세요.', '~을 쓰세요.'로 끝내고, 해설은 '~이에요.', '~해요.'로 써 줘. '까닭'은 '이유'로, '가운데'는 '중에서'로 써 줘.",'',
 '[이런 문제는 내지 마]',
 ...(math?['- 이 단원의 개념을 쓰지 않아도 풀리는 문제','- 실제로 있을 수 없는 상황이나 수가 나오는 문제']:['- 이 단원을 배우지 않은 사람도 계산이나 눈치로 풀 수 있는 문제','- 저마다 생각이 달라서 맞고 틀림을 가릴 수 없는 문제']),
 '- 정답이나 정답을 알 수 있는 말이 그 문제나 다른 문제 안에 들어 있는 문제','',
+...(math?[]:["[어려움 문제 다시 보기]","- 어려움은 필요한 수의 두 배를 먼저 생각해 보고, 그중 가장 좋은 것만 골라 줘.",`- 하나씩 따져 봐 줘. 문제에 준 자료를 읽지 않아도 답할 수 있나? ${grade}학년이 3초 만에 답할 수 있나? 둘 중 하나라도 그렇다면 버리고 새로 만들어 줘.`,'']),
 '[내보내기 전에 한 문제씩 확인하기]',
-`1. 이 단원을 배워야만 풀 수 있나? 2. 교사가 보고 맞고 틀림을 바로 가릴 수 있나? 3. ${math?'다시 계산해도 정답이 맞나':'사실이 맞나'}? 4. 난이도가 알맞나?`,
+`1. 내가 확인한 핵심 내용을 묻고, 이 단원을 배워야만 풀 수 있나? 2. 교사가 보고 맞고 틀림을 바로 가릴 수 있나? 3. ${math?'다시 계산해도 정답이 맞나':'사실이 맞나'}? 4. 난이도가 알맞나? 5. 한두 줄로 답할 수 있나? 6. 한 번 읽고 무엇을 묻는지 알 수 있나?`,
 `하나라도 아니면 그 문제를 버리고 새로 만들어서 쉬움 ${easy}개, 보통 ${mid}개, 어려움 ${hard}개를 맞춰 줘.${math?'':' 사실인지 자신이 없는 내용은 쓰지 마.'}`].join('\n')}
 function aiSet(k,v){ai[k]=k==='n'?Math.max(T,Math.min(MAXQ,Math.round(+v)||T*3)):k==='grade'?+v:v;store.set('ai',ai);$('#aitext').value=aiText();$('#aimsg').textContent=''}
 async function aiCopy(){const t=$('#aitext');if(!ai.sub.trim()||!ai.unit.trim()){$('#aimsg').textContent='과목과 단원을 먼저 써 주세요.';$(ai.sub.trim()?'#ai-unit':'#ai-sub').focus();return}
@@ -1206,15 +1227,15 @@ async function aiCopy(){const t=$('#aitext');if(!ai.sub.trim()||!ai.unit.trim())
 
 const MODAL={
  lib:()=>`<div class="lib"><h2>수학 단원 고르기</h2><div class="gr">${[1,2,3,4,5,6].map(g=>`<button class="${g===libG?'on':''}" ${PACK.some(p=>p.grade===g)?'':'disabled'} onclick="libG=${g};render()">${g}학년</button>`).join('')}</div><div class="un">${[1,2].map(t=>`<div><h3>${t}학기</h3>${PACK.map((p,i)=>p.grade===libG&&p.term===t?`<button onclick="usePack(${i})">${p.no}. ${esc(p.unit)}</button>`:'').join('')}</div>`).join('')}</div><p>단원마다 30문제가 들어 있어요. 고른 뒤에 문제를 고치거나 지울 수 있어요.</p><div class="foot"><button class="btn w s" onclick="show(null)">닫기</button></div></div>`,
- ai:()=>`<h2>AI로 문제 만들기</h2><div class="aif"><label>학년<select id="ai-grade" onchange="aiSet('grade',this.value)">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${g===ai.grade?'selected':''}>${g}학년</option>`).join('')}</select></label><label>과목<input id="ai-sub" value="${esc(ai.sub)}" placeholder="수학" oninput="aiSet('sub',this.value)"></label><label>단원<input id="ai-unit" value="${esc(ai.unit)}" placeholder="다각형의 둘레와 넓이" oninput="aiSet('unit',this.value)"></label><label>문제 수<input id="ai-n" type="number" min="${T}" max="${MAXQ}" value="${ai.n}" oninput="aiSet('n',this.value)" onblur="this.value=ai.n"></label></div>
- <ol><li>아래 글을 복사해서 쓰시는 AI에 붙여 넣으세요. 교과서나 수업 자료를 함께 올리면 더 좋아요.</li><li>받은 시트에서 문제, 정답, 난이도 칸을 모두 골라 복사하세요.</li><li>'엑셀에서 붙여넣기'에 넣고, 정답이 맞는지 한 번 살펴보세요.</li></ol>
+ ai:()=>`<h2>AI로 문제 만들기</h2><div class="aif"><label>학년<select id="ai-grade" onchange="aiSet('grade',this.value)">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${g===ai.grade?'selected':''}>${g}학년</option>`).join('')}</select></label><label>과목<input id="ai-sub" value="${esc(ai.sub)}" placeholder="수학" oninput="aiSet('sub',this.value)"></label><label>단원<input id="ai-unit" value="${esc(ai.unit)}" placeholder="다각형의 둘레와 넓이" oninput="aiSet('unit',this.value)"></label><label>문제 수<input id="ai-n" type="number" min="${T}" max="${MAXQ}" value="${ai.n}" oninput="aiSet('n',this.value)" onblur="this.value=ai.n"></label><label class="key">차시 제목이나 핵심 낱말<textarea id="ai-key" placeholder="지도서의 차시 제목을 붙여 넣거나, 수업에서 힘주어 다룬 낱말을 적어 주세요." oninput="aiSet('key',this.value)">${esc(ai.key)}</textarea></label></div>
+ <ol><li>아래 글을 복사해서 쓰시는 AI에 붙여 넣으세요. 교과서나 수업 자료를 함께 올리면 더 좋아요.</li><li>AI가 핵심 내용 10개를 보여 주면 뺄 것과 더할 것을 알려 주세요. (예: 3번은 빼고, 도시 이름은 묻지 마)</li><li>받은 시트에서 문제, 정답, 난이도, 해설 칸을 모두 골라 복사하세요.</li><li>'엑셀에서 붙여넣기'에 넣고, 정답이 맞는지 한 번 살펴보세요.</li></ol>
  <textarea id="aitext" readonly aria-label="AI에 붙여 넣을 글">${esc(aiText())}</textarea><div class="foot"><span id="aimsg" role="status"></span><button class="btn w s" onclick="show(null)">닫기</button><button class="btn w s" onclick="show('paste')">엑셀에서 붙여넣기</button><button class="btn s" onclick="aiCopy()">글 복사하기</button></div>`,
  vol:()=>`<h2>소리 크기</h2><div class="vol">${[['m','배경음악'],['s','효과음']].map(([k,n])=>`<label for="v-${k}">${n}</label><input type="range" id="v-${k}" min="0" max="100" step="5" value="${vol[k]}" oninput="loud('${k}',this)" ${k==='s'?`onchange="ring('good')"`:''}><b>${vol[k]||'끔'}</b>`).join('')}</div><div class="foot"><button class="btn s" onclick="show(null)">닫기</button></div>`,
  help:()=>`<h2>게임 방법</h2><ol><li>차례인 모둠이 번호를 골라요.</li><li>문제는 모든 모둠이 풀고, 맞힌 모둠은 모두 점수를 받아요.</li><li>번호를 고른 모둠이 맞히면 효과 상자를 열거나 15점을 받아요. 틀리면 맞힌 모둠 가운데 하나를 룰렛으로 뽑아 상자를 줘요.</li><li>남은 문제는 보너스 문제예요. 룰렛에서 뽑힌 모둠이 번호를 골라요.</li><li>룰렛에서는 점수가 낮은 모둠이 조금 더 잘 뽑혀요.</li><li>끝났을 때 점수가 가장 높은 모둠이 이겨요.</li></ol><div class="fxs">${Object.entries(FX).map(([k,f],i)=>`<div>${cv('fx-'+k,i%6)}<span><b>${f.n}</b>${f.d}</span></div>`).join('')}<div class="pt"><b>효과 점수</b>30점, 50점, 100점 가운데 하나가 나와요.</div></div><div class="foot"><button class="btn s" onclick="show(null)">닫기</button></div>`,
  quit:()=>`<h2>게임을 그만할까요?</h2><p>첫 화면으로 가면 나중에 이어서 할 수 있어요.<br>여기서 끝내면 지금 점수로 순위를 정해요.</p><div class="foot"><button class="btn w s" onclick="show(null)">계속하기</button><button class="btn w s" onclick="go('title')">첫 화면으로</button><button class="btn s" onclick="A.finish()">여기서 끝내기</button></div>`,
  over:()=>`<h2>새 게임을 시작할까요?</h2><p>하던 게임이 있어요. 새로 시작하면 그 게임은 이어서 할 수 없어요.</p><div class="foot"><button class="btn w s" onclick="show(null)">취소</button><button class="btn s" onclick="start()">새로 시작</button></div>`,
  delset:()=>`<h2>이 묶음을 지울까요?</h2><p>'${esc(sets[cur].name)}'의 문제 ${sets[cur].qs.length}개가 지워져요. 지우면 되돌릴 수 없어요.</p><div class="foot"><button class="btn w s" onclick="show(null)">취소</button><button class="btn s" onclick="delSet()">지우기</button></div>`,
- paste:()=>`<h2>엑셀에서 붙여넣기</h2><p>엑셀에서 문제, 정답, 난이도 세 칸을 순서대로 만들어 복사한 뒤 아래에 붙여 넣으세요.<br>난이도는 쉬움, 보통, 어려움(또는 하, 중, 상)으로 써요. 비워 두면 보통이 돼요.</p><textarea id="bulk" style="height:260px;width:900px;margin-top:10px;font-size:17px" aria-label="붙여넣을 내용"></textarea><p id="bulkmsg" style="color:#c01f1b;min-height:32px"></p><div class="foot"><button class="btn w s" onclick="show(null)">취소</button><button class="btn w s" onclick="paste(true)">지금 문제를 지우고 넣기</button><button class="btn s" onclick="paste(false)">뒤에 이어 넣기</button></div>`,
+ paste:()=>`<h2>엑셀에서 붙여넣기</h2><p>엑셀에서 문제, 정답, 난이도, 해설을 순서대로 만들어 복사한 뒤 아래에 붙여 넣으세요. 해설은 없어도 돼요.<br>난이도는 쉬움, 보통, 어려움(또는 하, 중, 상)으로 써요. 비워 두면 보통이 돼요.</p><textarea id="bulk" style="height:260px;width:900px;margin-top:10px;font-size:17px" aria-label="붙여넣을 내용"></textarea><p id="bulkmsg" style="color:#c01f1b;min-height:32px"></p><div class="foot"><button class="btn w s" onclick="show(null)">취소</button><button class="btn w s" onclick="paste(true)">지금 문제를 지우고 넣기</button><button class="btn s" onclick="paste(false)">뒤에 이어 넣기</button></div>`,
  msg:()=>`<h2>${esc(note[0])}</h2><p>${esc(note[1])}</p><div class="foot"><button class="btn s" onclick="show(null)">확인</button></div>`
 };
 let note=['',''];
@@ -1293,7 +1314,7 @@ function tsv(t){const rows=[[]];let c='',q=false;t=t.replace(/\r\n?/g,'\n');
     else if(h==='\t'){rows.at(-1).push(c);c=''}else if(h==='\n'){rows.at(-1).push(c);c='';rows.push([])}else c+=h}
   rows.at(-1).push(c);return rows}
 function paste(replace){
-  let add=tsv($('#bulk').value).map(r=>({q:(r[0]||'').trim(),a:(r[1]||'').trim(),d:LEVEL(r[2])})).filter(q=>q.q||q.a);
+  let add=tsv($('#bulk').value).map(r=>({q:(r[0]||'').trim(),a:(r[1]||'').trim(),d:LEVEL(r[2]),...((r[3]||'').trim()?{note:r[3].trim()}:{})})).filter(q=>q.q||q.a);
   if(add.length&&add[0].q==='문제'&&add[0].a==='정답')add.shift();
   if(!add.length){$('#bulkmsg').textContent='붙여 넣은 문제가 없어요.';return}
   if(!add.some(q=>q.a)){$('#bulkmsg').textContent='정답 칸을 찾지 못했어요. 엑셀에서 문제와 정답 칸을 함께 복사해 주세요.';return}
